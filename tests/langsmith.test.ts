@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createSafeTracingConfig,
   sanitizeTracePayload,
-} from "../src/tracing.ts";
+} from "../src/observability/tracing.ts";
 
 const rawMessage = "Meu CPF e 529.982.247-25 e o email e ana@loja.com";
 const intakeResult = {

@@ -8,7 +8,7 @@ import {
   getOutputTypeSchema,
 } from "@langchain/langgraph/zod/schema";
 import { describe, expect, it } from "vitest";
-import { graph, resolveGraphMessage } from "../src/graph.ts";
+import { graph, resolveGraphMessage } from "../src/graph/graph.ts";
 
 function schemaProperties(schema: unknown): Record<string, unknown> {
   if (

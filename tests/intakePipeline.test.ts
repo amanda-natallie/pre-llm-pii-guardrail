@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { intakePipeline } from "../src/intakePipeline.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
 
 const PII = {
   cpf: "529.982.247-25",

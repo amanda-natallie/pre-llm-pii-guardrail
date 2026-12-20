@@ -1,5 +1,5 @@
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
-import { createSafeTracingConfig } from "../tracing.ts";
+import { createSafeTracingConfig } from "./tracing.ts";
 
 export function isTracingEnabled(): boolean {
   const tracingFlag =

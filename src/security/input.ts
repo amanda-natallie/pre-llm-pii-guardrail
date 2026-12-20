@@ -1,4 +1,4 @@
-import { InputValidationError } from "./errors.ts";
+import { InputValidationError } from "../core/errors.ts";
 
 export const MAX_INPUT_LENGTH = 10_000;
 

@@ -1,17 +1,17 @@
-export { normalizeStep } from "./steps/normalizeStep.ts";
-export { redactPiiStep } from "./steps/redactPiiStep.ts";
-export { routeBranch } from "./steps/routeBranch.ts";
-export { formatOutputStep } from "./steps/formatOutputStep.ts";
-export { intakePipeline } from "./intakePipeline.ts";
-export { graph } from "./graph.ts";
-export { rehydrate } from "./rehydrate.ts";
-export { InputValidationError } from "./errors.ts";
+export { normalizeStep } from "./core/steps/normalizeStep.ts";
+export { redactPiiStep } from "./core/steps/redactPiiStep.ts";
+export { routeBranch } from "./core/steps/routeBranch.ts";
+export { formatOutputStep } from "./core/steps/formatOutputStep.ts";
+export { intakePipeline } from "./core/intakePipeline.ts";
+export { graph } from "./graph/graph.ts";
+export { rehydrate } from "./core/rehydrate.ts";
+export { InputValidationError } from "./core/errors.ts";
 export {
   sanitizeInput,
   assertSafeInputLength,
   MAX_INPUT_LENGTH,
-} from "./security.ts";
-export { sanitizeTracePayload, createSafeTracingConfig } from "./tracing.ts";
+} from "./security/input.ts";
+export { sanitizeTracePayload, createSafeTracingConfig } from "./observability/tracing.ts";
 export type {
   DetectedLocale,
   IntakeResult,
@@ -21,7 +21,7 @@ export type {
   RedactPiiOutput,
   RoutedIntakeState,
   VaultMap,
-} from "./types.ts";
+} from "./core/types.ts";
 export {
   detectedLocaleSchema,
   intakeInputSchema,
@@ -35,4 +35,4 @@ export {
   rehydrateInputSchema,
   routedIntakeStateSchema,
   vaultMapSchema,
-} from "./schemas.ts";
+} from "./core/schemas.ts";

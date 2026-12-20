@@ -1,6 +1,6 @@
 {
   "node_version": "22",
-  "graphs": { "intake_guardrail": "./src/graph.ts:graph" },
+  "graphs": { "intake_guardrail": "./src/graph/graph.ts:graph" },
   "env": ".env",
   "dependencies": ["."],
   "image_distro": "wolfi"

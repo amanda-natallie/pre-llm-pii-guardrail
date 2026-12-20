@@ -17,8 +17,8 @@ vi.mock("@langchain/core/callbacks/promises", async (importOriginal) => {
 import { GET as getHealth } from "../app/api/health/route.ts";
 import { POST as postIntake } from "../app/api/intake/route.ts";
 import { POST as postRehydrate } from "../app/api/rehydrate/route.ts";
-import { intakePipeline } from "../src/intakePipeline.ts";
-import { resetRateLimiterForTests } from "../src/http/rateLimit.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
+import { resetRateLimiterForTests } from "../src/security/http/rateLimit.ts";
 
 const SECRET = "super-secret-langsmith-key";
 const RAW_MESSAGE =

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { intakePipeline } from "../src/intakePipeline.ts";
-import { rehydrate } from "../src/rehydrate.ts";
-import { redactPiiStep } from "../src/steps/redactPiiStep.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
+import { rehydrate } from "../src/core/rehydrate.ts";
+import { redactPiiStep } from "../src/core/steps/redactPiiStep.ts";
 
 describe("phase 3 edge cases", () => {
   it("indexes multiple CPFs in the same message", async () => {

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { CONTENT_SECURITY_POLICY } from "./src/http/securityHeaders.ts";
+import { CONTENT_SECURITY_POLICY } from "./src/security/http/securityHeaders.ts";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

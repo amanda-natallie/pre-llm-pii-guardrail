@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { intakePipeline } from "../src/intakePipeline.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
 
 describe("multilingual routing", () => {
   it.each([

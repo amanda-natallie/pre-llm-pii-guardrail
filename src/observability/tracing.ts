@@ -1,4 +1,4 @@
-import type { DetectedLocale, IntakeResult, LlmPayload } from "./types.ts";
+import type { DetectedLocale, IntakeResult, LlmPayload } from "../core/types.ts";
 
 export type SafeTracePayload = {
   audit: IntakeResult["audit"];

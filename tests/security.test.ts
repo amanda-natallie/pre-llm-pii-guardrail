@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { InputValidationError } from "../src/errors.ts";
-import { intakePipeline } from "../src/intakePipeline.ts";
-import { rehydrate } from "../src/rehydrate.ts";
-import { sanitizeInput } from "../src/security.ts";
-import { redactPiiStep } from "../src/steps/redactPiiStep.ts";
+import { InputValidationError } from "../src/core/errors.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
+import { rehydrate } from "../src/core/rehydrate.ts";
+import { sanitizeInput } from "../src/security/input.ts";
+import { redactPiiStep } from "../src/core/steps/redactPiiStep.ts";
 
 describe("engine security", () => {
   it("rejects oversized input with a typed validation error", async () => {

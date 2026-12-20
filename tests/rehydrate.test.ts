@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { redactPiiStep } from "../src/steps/redactPiiStep.ts";
-import { rehydrate } from "../src/rehydrate.ts";
+import { redactPiiStep } from "../src/core/steps/redactPiiStep.ts";
+import { rehydrate } from "../src/core/rehydrate.ts";
 
 describe("rehydrate", () => {
   it("restores every placeholder from vaultMap", () => {

@@ -20,15 +20,15 @@ import {
   intakeRuleSchema,
   llmPayloadSchema,
   vaultMapSchema,
-} from "./schemas.ts";
-import { formatOutputStep } from "./steps/formatOutputStep.ts";
-import { normalizeStep } from "./steps/normalizeStep.ts";
-import { redactPiiStep } from "./steps/redactPiiStep.ts";
+} from "../core/schemas.ts";
+import { formatOutputStep } from "../core/steps/formatOutputStep.ts";
+import { normalizeStep } from "../core/steps/normalizeStep.ts";
+import { redactPiiStep } from "../core/steps/redactPiiStep.ts";
 import {
   routeBranch,
   selectRouteNode,
-} from "./steps/routeBranch.ts";
-import type { IntakeResult, IntakeState, RoutedIntakeState } from "./types.ts";
+} from "../core/steps/routeBranch.ts";
+import type { IntakeResult, IntakeState, RoutedIntakeState } from "../core/types.ts";
 
 // z.custom() cannot be emitted as JSON Schema. LangGraph Studio then drops
 // input/output schemas and disables Chat (`render=interact`).

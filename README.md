@@ -21,6 +21,20 @@
 
 The playground is a Next.js App Router app at `/`. API Route Handlers live under `/api` and deploy to Vercel with zero extra configuration. The same LangGraph also runs in LangGraph Studio.
 
+## Project structure
+
+```text
+app/                      Next.js App Router pages and API routes
+scripts/demo.ts           CLI demo of the four sample routes
+src/core/                 Pipeline, PII redaction, routing, types, and schemas
+src/graph/                LangGraph workflow and Studio Chat schemas
+src/observability/        PII-safe LangSmith tracing helpers
+src/security/             Input sanitization and HTTP security helpers
+src/index.ts              Public library barrel
+tests/                    Vitest suite
+langgraph.json            Studio graph entry: ./src/graph/graph.ts:graph
+```
+
 ---
 
 ## Why this exists
@@ -222,9 +236,9 @@ Vitest covers normalize, redaction, rehydration, multilingual routing, graph/Stu
 
 | Area | Files |
 | --- | --- |
-| Pipeline and routing | `test/intakePipeline.test.ts`, `test/multilingualRouting.test.ts`, `test/graph.test.ts` |
-| PII and rehydration | `test/redactPiiStep.test.ts`, `test/globalPii.test.ts`, `test/rehydrate.test.ts`, `test/zeroLeak.test.ts` |
-| HTTP, tracing, hardening | `test/nextApi.test.ts`, `test/langsmith.test.ts`, `test/security.test.ts`, `test/normalizeStep.test.ts`, `test/edgeCases.test.ts` |
+| Pipeline and routing | `tests/intakePipeline.test.ts`, `tests/multilingualRouting.test.ts`, `tests/graph.test.ts` |
+| PII and rehydration | `tests/redactPiiStep.test.ts`, `tests/globalPii.test.ts`, `tests/rehydrate.test.ts`, `tests/zeroLeak.test.ts` |
+| HTTP, tracing, hardening | `tests/nextApi.test.ts`, `tests/langsmith.test.ts`, `tests/security.test.ts`, `tests/normalizeStep.test.ts`, `tests/edgeCases.test.ts` |
 
 ---
 

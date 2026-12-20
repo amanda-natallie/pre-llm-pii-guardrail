@@ -1,5 +1,5 @@
-import { intakePipeline } from "./intakePipeline.ts";
-import { rehydrate } from "./rehydrate.ts";
+import { intakePipeline } from "../src/core/intakePipeline.ts";
+import { rehydrate } from "../src/core/rehydrate.ts";
 
 const messages = [
   {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactPiiStep } from "../src/steps/redactPiiStep.ts";
+import { redactPiiStep } from "../src/core/steps/redactPiiStep.ts";
 
 describe("global PII redaction", () => {
   it("redacts Brazilian CPF and CNPJ with indexed placeholders", async () => {

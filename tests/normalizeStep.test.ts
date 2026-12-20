@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeStep } from "../src/steps/normalizeStep.ts";
+import { normalizeStep } from "../src/core/steps/normalizeStep.ts";
 
 describe("normalizeStep", () => {
   it("trims leading and trailing whitespace", async () => {

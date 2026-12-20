@@ -1,8 +1,8 @@
 import {
   finalizeResponse,
   jsonApiResponse,
-} from "../../../src/http/apiResponse.ts";
-import { isTracingEnabled } from "../../../src/http/tracingRuntime.ts";
+} from "../../../src/security/http/apiResponse.ts";
+import { isTracingEnabled } from "../../../src/observability/tracingRuntime.ts";
 
 export async function GET(request: Request): Promise<Response> {
   return jsonApiResponse(request, {

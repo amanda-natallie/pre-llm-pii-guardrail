@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { pageContentSecurityPolicy } from "./src/http/securityHeaders.ts";
+import { pageContentSecurityPolicy } from "./src/security/http/securityHeaders.ts";
 
 export function proxy(request: NextRequest): NextResponse {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");

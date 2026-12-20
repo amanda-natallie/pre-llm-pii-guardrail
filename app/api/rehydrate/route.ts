@@ -3,12 +3,12 @@ import {
   guardApiRequest,
   jsonApiResponse,
   readJsonBody,
-} from "../../../src/http/apiResponse.ts";
+} from "../../../src/security/http/apiResponse.ts";
 import {
   hasBlockedVaultKey,
   rehydrateRequestSchema,
-} from "../../../src/http/apiSchemas.ts";
-import { rehydrate } from "../../../src/rehydrate.ts";
+} from "../../../src/security/http/apiSchemas.ts";
+import { rehydrate } from "../../../src/core/rehydrate.ts";
 
 export async function POST(request: Request): Promise<Response> {
   const limited = guardApiRequest(request);

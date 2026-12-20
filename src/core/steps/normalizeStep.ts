@@ -1,6 +1,6 @@
 import { RunnableLambda } from "@langchain/core/runnables";
 import { normalizeInputSchema, normalizeOutputSchema } from "../schemas.ts";
-import { assertSafeInputLength, sanitizeInput } from "../security.ts";
+import { assertSafeInputLength, sanitizeInput } from "../../security/input.ts";
 import type { NormalizeOutput } from "../types.ts";
 
 function normalizeText(raw: string): string {

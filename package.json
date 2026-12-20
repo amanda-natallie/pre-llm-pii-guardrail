@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "next build",
-    "demo": "tsx src/demo.ts",
+    "demo": "tsx scripts/demo.ts",
     "dev": "next dev",
     "langgraph:serve": "npx @langchain/langgraph-cli@latest dev",
     "start": "next start",

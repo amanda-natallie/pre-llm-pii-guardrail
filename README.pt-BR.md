@@ -21,6 +21,20 @@
 
 O playground é um app Next.js App Router em `/`. Os Route Handlers da API ficam em `/api` e fazem deploy na Vercel sem configuração extra. O mesmo LangGraph também roda no LangGraph Studio.
 
+## Estrutura do projeto
+
+```text
+app/                      Páginas do Next.js App Router e rotas da API
+scripts/demo.ts           Demo de CLI das quatro rotas de exemplo
+src/core/                 Pipeline, redação de PII, roteamento, tipos e schemas
+src/graph/                Workflow LangGraph e schemas do Studio Chat
+src/observability/        Helpers de tracing LangSmith seguros para PII
+src/security/             Sanitização de entrada e helpers de segurança HTTP
+src/index.ts              Barrel público da biblioteca
+tests/                    Suíte Vitest
+langgraph.json            Entrada do grafo no Studio: ./src/graph/graph.ts:graph
+```
+
 ---
 
 ## Por que isso existe
@@ -222,9 +236,9 @@ O Vitest cobre normalização, redação, rehidratação, roteamento multilíngu
 
 | Área | Arquivos |
 | --- | --- |
-| Pipeline e roteamento | `test/intakePipeline.test.ts`, `test/multilingualRouting.test.ts`, `test/graph.test.ts` |
-| PII e rehidratação | `test/redactPiiStep.test.ts`, `test/globalPii.test.ts`, `test/rehydrate.test.ts`, `test/zeroLeak.test.ts` |
-| HTTP, tracing e hardening | `test/nextApi.test.ts`, `test/langsmith.test.ts`, `test/security.test.ts`, `test/normalizeStep.test.ts`, `test/edgeCases.test.ts` |
+| Pipeline e roteamento | `tests/intakePipeline.test.ts`, `tests/multilingualRouting.test.ts`, `tests/graph.test.ts` |
+| PII e rehidratação | `tests/redactPiiStep.test.ts`, `tests/globalPii.test.ts`, `tests/rehydrate.test.ts`, `tests/zeroLeak.test.ts` |
+| HTTP, tracing e hardening | `tests/nextApi.test.ts`, `tests/langsmith.test.ts`, `tests/security.test.ts`, `tests/normalizeStep.test.ts`, `tests/edgeCases.test.ts` |
 
 ---
 

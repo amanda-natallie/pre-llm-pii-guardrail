@@ -1,18 +1,18 @@
-import { InputValidationError } from "../../../src/errors.ts";
+import { InputValidationError } from "../../../src/core/errors.ts";
 import {
   finalizeResponse,
   guardApiRequest,
   jsonApiResponse,
   readJsonBody,
-} from "../../../src/http/apiResponse.ts";
-import { intakeRequestSchema } from "../../../src/http/apiSchemas.ts";
+} from "../../../src/security/http/apiResponse.ts";
+import { intakeRequestSchema } from "../../../src/security/http/apiSchemas.ts";
 import {
   buildIntakeTracingConfig,
   enablePiiSafeLangSmithHiding,
   flushTracingCallbacks,
   isTracingEnabled,
-} from "../../../src/http/tracingRuntime.ts";
-import { intakePipeline } from "../../../src/intakePipeline.ts";
+} from "../../../src/observability/tracingRuntime.ts";
+import { intakePipeline } from "../../../src/core/intakePipeline.ts";
 
 export async function POST(request: Request): Promise<Response> {
   const limited = guardApiRequest(request);
