@@ -2,7 +2,7 @@ function parseAllowedOrigins(): string[] {
   return (process.env.ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
+    .filter((origin) => origin.length > 0 && origin !== "*");
 }
 
 export function resolveAllowedOrigin(request: Request): string | null {

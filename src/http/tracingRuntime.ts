@@ -2,10 +2,10 @@ import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
 import { createSafeTracingConfig } from "../tracing.ts";
 
 export function isTracingEnabled(): boolean {
-  return (
-    Boolean(process.env.LANGSMITH_API_KEY) &&
-    process.env.LANGSMITH_TRACING === "true"
-  );
+  const tracingFlag =
+    process.env.LANGSMITH_TRACING === "true" ||
+    process.env.LANGCHAIN_TRACING_V2 === "true";
+  return Boolean(process.env.LANGSMITH_API_KEY) && tracingFlag;
 }
 
 export function buildIntakeTracingConfig(): {
