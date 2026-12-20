@@ -1,3 +1,4 @@
+import { AIMessage, HumanMessage } from "@langchain/core/messages";
 import { describe, expect, it } from "vitest";
 import { graph } from "../src/graph.ts";
 
@@ -71,7 +72,7 @@ describe("graph", () => {
       message: "Quero alterar o horario de entrega",
     });
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       llmPayload: {
         sanitizedText: "Quero alterar o horario de entrega",
         queue: "general_support",
@@ -113,5 +114,55 @@ describe("graph", () => {
       "[PHONE_1]": PII.phone,
     });
     expect(result.llmPayload).not.toHaveProperty("vaultMap");
+  });
+
+  it("accepts Studio Chat messages and returns a PII-safe AIMessage", async () => {
+    const message = `Clonaram meu cartao. CPF ${PII.cpf}, email ${PII.email}`;
+    const result = await graph.invoke({
+      messages: [new HumanMessage(message)],
+    });
+    const aiMessage = [...result.messages]
+      .reverse()
+      .find((item) => item instanceof AIMessage || item.getType() === "ai");
+    const content =
+      typeof aiMessage?.content === "string"
+        ? aiMessage.content
+        : JSON.stringify(aiMessage?.content ?? "");
+
+    expect(result.audit.action).toBe("escalate_human");
+    expect(result.llmPayload).toBeNull();
+    expect(aiMessage).toBeDefined();
+    expect(content).toContain("action: escalate_human");
+    expect(content).toContain("matchedRule: fraud_escalation");
+    expect(content).toContain("priority: critical");
+    expect(content).toContain("redactionsCount: 2");
+    expect(content).toContain("detectedLocale: pt");
+    expect(content).toContain("llmPayload: blocked");
+    expect(content).not.toContain(PII.cpf);
+    expect(content).not.toContain(PII.email);
+    expect(JSON.stringify(aiMessage)).not.toContain(PII.cpf);
+    expect(JSON.stringify(aiMessage)).not.toContain(PII.email);
+  });
+
+  it("summarizes sanitized llmPayload text for Chat mode without vault PII", async () => {
+    const result = await graph.invoke({
+      messages: [
+        new HumanMessage(
+          `Preciso da segunda via do boleto. CPF ${PII.cpf}`,
+        ),
+      ],
+    });
+    const aiMessage = result.messages.at(-1);
+    const content =
+      typeof aiMessage?.content === "string"
+        ? aiMessage.content
+        : JSON.stringify(aiMessage?.content ?? "");
+
+    expect(result.llmPayload?.sanitizedText).toBe(
+      "Preciso da segunda via do boleto. CPF [CPF_1]",
+    );
+    expect(content).toContain("CPF [CPF_1]");
+    expect(content).not.toContain(PII.cpf);
+    expect(content).not.toContain(JSON.stringify(result.localVault.vaultMap));
   });
 });

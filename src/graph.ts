@@ -1,4 +1,15 @@
-import { END, START, StateGraph } from "@langchain/langgraph";
+import {
+  AIMessage,
+  HumanMessage,
+  type BaseMessage,
+} from "@langchain/core/messages";
+import {
+  END,
+  MessagesZodMeta,
+  START,
+  StateGraph,
+} from "@langchain/langgraph";
+import { withLangGraph } from "@langchain/langgraph/zod";
 import { z } from "zod";
 import {
   detectedLocaleSchema,
@@ -17,14 +28,16 @@ import {
   routeBranch,
   selectRouteNode,
 } from "./steps/routeBranch.ts";
-import type { IntakeState, RoutedIntakeState } from "./types.ts";
+import type { IntakeResult, IntakeState, RoutedIntakeState } from "./types.ts";
 
 const GraphInputSchema = z.object({
-  message: z.string(),
+  message: z.string().optional(),
+  messages: z.custom<BaseMessage[]>().optional(),
 });
 
 const GraphStateSchema = z.object({
   message: z.string().default(""),
+  messages: withLangGraph(z.custom<BaseMessage[]>(), MessagesZodMeta),
   text: z.string().default(""),
   originalLength: z.number().int().nonnegative().default(0),
   sanitizedText: z.string().default(""),
@@ -61,7 +74,80 @@ const GraphStateSchema = z.object({
     }),
 });
 
+const GraphOutputSchema = intakeResultSchema.extend({
+  messages: z.custom<BaseMessage[]>().default([]),
+});
+
 export type GraphState = z.infer<typeof GraphStateSchema>;
+
+function messageContentToText(content: BaseMessage["content"]): string {
+  if (typeof content === "string") {
+    return content;
+  }
+  if (!Array.isArray(content)) {
+    return "";
+  }
+
+  return content
+    .map((part) => {
+      if (typeof part === "string") {
+        return part;
+      }
+      if (
+        typeof part === "object" &&
+        part !== null &&
+        "text" in part &&
+        typeof part.text === "string"
+      ) {
+        return part.text;
+      }
+      return "";
+    })
+    .join("");
+}
+
+function isHumanMessage(message: BaseMessage): boolean {
+  return (
+    message instanceof HumanMessage ||
+    message.getType?.() === "human" ||
+    (message as { _getType?: () => string })._getType?.() === "human"
+  );
+}
+
+export function resolveGraphMessage(state: {
+  message?: string;
+  messages?: BaseMessage[];
+}): string {
+  if (typeof state.message === "string" && state.message.length > 0) {
+    return state.message;
+  }
+
+  const messages = state.messages ?? [];
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const candidate = messages[index];
+    if (candidate !== undefined && isHumanMessage(candidate)) {
+      return messageContentToText(candidate.content);
+    }
+  }
+
+  return typeof state.message === "string" ? state.message : "";
+}
+
+export function summarizeAuditForChat(result: IntakeResult): string {
+  const payloadLine =
+    result.llmPayload === null
+      ? "llmPayload: blocked"
+      : `llmPayload.sanitizedText: ${result.llmPayload.sanitizedText}`;
+
+  return [
+    `action: ${result.audit.action}`,
+    `matchedRule: ${result.audit.matchedRule}`,
+    `priority: ${result.audit.priority}`,
+    `redactionsCount: ${result.audit.redactionsCount}`,
+    `detectedLocale: ${result.audit.detectedLocale}`,
+    payloadLine,
+  ].join("\n");
+}
 
 function toIntakeState(state: GraphState): IntakeState {
   return {
@@ -98,11 +184,13 @@ async function applyRoute(state: GraphState): Promise<Partial<GraphState>> {
 const workflow = new StateGraph({
   state: GraphStateSchema,
   input: GraphInputSchema,
-  output: intakeResultSchema,
+  output: GraphOutputSchema,
 })
   .addNode("normalize", async (state: GraphState) => {
-    const normalized = await normalizeStep.invoke(state.message);
+    const message = resolveGraphMessage(state);
+    const normalized = await normalizeStep.invoke(message);
     return {
+      message,
       text: normalized.text,
       originalLength: normalized.originalLength,
     };
@@ -121,7 +209,11 @@ const workflow = new StateGraph({
   .addNode("billing_node", applyRoute)
   .addNode("general_support_node", applyRoute)
   .addNode("format_output", async (state: GraphState) => {
-    return formatOutputStep.invoke(toRoutedState(state));
+    const formatted = await formatOutputStep.invoke(toRoutedState(state));
+    return {
+      ...formatted,
+      messages: [new AIMessage(summarizeAuditForChat(formatted))],
+    };
   })
   .addEdge(START, "normalize")
   .addEdge("normalize", "redact_pii")
