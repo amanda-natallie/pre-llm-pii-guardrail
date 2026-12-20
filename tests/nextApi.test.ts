@@ -85,6 +85,7 @@ describe("GET /api/health", () => {
     };
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(body).toEqual({
       status: "ok",
       tracingEnabled: false,
@@ -393,6 +394,22 @@ describe("rate limiting, CORS, and security headers", () => {
     expect(allowed.headers.get("access-control-allow-credentials")).not.toBe(
       "true",
     );
+  });
+
+  it("collapses oversized forwarded IP values into one rate-limit bucket", async () => {
+    let last = new Response(null, { status: 500 });
+
+    for (let index = 0; index < 61; index += 1) {
+      last = await postIntake(
+        jsonRequest(
+          "http://localhost/api/intake",
+          { message: "Quero alterar o horario de entrega" },
+          { "x-forwarded-for": `${index}-${"9".repeat(80)}` },
+        ),
+      );
+    }
+
+    expect(last.status).toBe(429);
   });
 
   it("ignores a wildcard ALLOWED_ORIGINS value", async () => {

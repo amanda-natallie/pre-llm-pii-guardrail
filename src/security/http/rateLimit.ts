@@ -1,15 +1,27 @@
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 60;
+const MAX_IP_LENGTH = 64;
 
 const hits = new Map<string, number[]>();
+
+function normalizeIp(value: string | null): string {
+  if (value === null) {
+    return "unknown";
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_IP_LENGTH) {
+    return "unknown";
+  }
+  return trimmed;
+}
 
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded !== null && forwarded.trim().length > 0) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+    return normalizeIp(forwarded.split(",")[0] ?? null);
   }
 
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return normalizeIp(request.headers.get("x-real-ip"));
 }
 
 export function consumeRateLimit(ip: string): {

@@ -21,6 +21,7 @@ export const PRIMARY_PRESETS: PresetId[] = [
 
 export const COPY = {
   pt: {
+    skip: "Ir para os cenários",
     language: "Idioma",
     localePt: "Português",
     localeEn: "English",
@@ -75,7 +76,7 @@ export const COPY = {
     pipelineTitle: "Caminho da mensagem",
     steps: {
       normalize: "Normalização",
-      redact: "Proteção de dados (PII)",
+      redact: "Proteção de dados",
       route: "Roteamento",
       output: "Saída segura",
     },
@@ -91,7 +92,8 @@ export const COPY = {
     blockedPayload: "Nenhum texto foi enviado à IA.",
     simulatedTemplate: "Enviamos a fatura para [PLACEHOLDER]",
     vaultTitle: "O que ficou protegido no cofre local",
-    vaultHelp: "Estes valores ficam só no servidor e nunca são enviados ao modelo.",
+    vaultHelp:
+      "Dados de exemplo desta demonstração. Ficam só no servidor e nunca são enviados ao modelo.",
     vaultEmpty: "Nenhum dado sensível foi encontrado nesta mensagem.",
     originalValue: "Valor original protegido",
     technical: "Detalhes técnicos (JSON & Rehydrate)",
@@ -118,6 +120,7 @@ export const COPY = {
     },
   },
   en: {
+    skip: "Skip to scenarios",
     language: "Language",
     localePt: "Português",
     localeEn: "English",
@@ -172,7 +175,7 @@ export const COPY = {
     pipelineTitle: "Message path",
     steps: {
       normalize: "Normalization",
-      redact: "Data protection (PII)",
+      redact: "Data protection",
       route: "Routing",
       output: "Safe output",
     },
@@ -188,7 +191,8 @@ export const COPY = {
     blockedPayload: "No text was sent to the AI.",
     simulatedTemplate: "We sent the invoice to [PLACEHOLDER]",
     vaultTitle: "What stayed protected in the local vault",
-    vaultHelp: "These values stay on the server and are never sent to the model.",
+    vaultHelp:
+      "Sample data for this demo. These values stay on the server and are never sent to the model.",
     vaultEmpty: "No sensitive data was found in this message.",
     originalValue: "Protected original value",
     technical: "Technical details (JSON & Rehydrate)",

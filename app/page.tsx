@@ -9,30 +9,13 @@ import {
   type PresetId,
   type UiLocale,
 } from "./playground/copy.ts";
+import {
+  isIntakeResult,
+  readJsonResponse,
+  type IntakeAction,
+  type IntakeResult,
+} from "./playground/intakeResult.ts";
 import { MaskedText } from "./playground/maskedText.tsx";
-
-type IntakeAction = "drop" | "escalate_human" | "allow_llm";
-type IntakePriority = "low" | "normal" | "critical";
-type IntakeRule =
-  | "drop_noise"
-  | "fraud_escalation"
-  | "route_billing"
-  | "route_general";
-
-type IntakeAudit = {
-  action: IntakeAction;
-  allowLlm: boolean;
-  priority: IntakePriority;
-  redactionsCount: number;
-  matchedRule: IntakeRule;
-  detectedLocale: string;
-};
-
-type IntakeResult = {
-  llmPayload: { sanitizedText: string; queue: string } | null;
-  localVault: { vaultMap: Record<string, string> };
-  audit: IntakeAudit;
-};
 
 const LOCALES: UiLocale[] = ["pt", "en"];
 const PIPELINE_STEPS = ["normalize", "redact", "route", "output"] as const;
@@ -40,57 +23,6 @@ const MAX_MESSAGE_LENGTH = 10_000;
 
 function isUiLocale(value: string | null): value is UiLocale {
   return value === "pt" || value === "en";
-}
-
-function isIntakeAction(value: unknown): value is IntakeAction {
-  return value === "drop" || value === "escalate_human" || value === "allow_llm";
-}
-
-function isIntakePriority(value: unknown): value is IntakePriority {
-  return value === "low" || value === "normal" || value === "critical";
-}
-
-function isIntakeRule(value: unknown): value is IntakeRule {
-  return (
-    value === "drop_noise" ||
-    value === "fraud_escalation" ||
-    value === "route_billing" ||
-    value === "route_general"
-  );
-}
-
-function isIntakeResult(value: unknown): value is IntakeResult {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const candidate = value as Partial<IntakeResult>;
-  const audit = candidate.audit;
-  const vault = candidate.localVault;
-  if (
-    typeof audit !== "object" ||
-    audit === null ||
-    typeof vault !== "object" ||
-    vault === null ||
-    typeof vault.vaultMap !== "object" ||
-    vault.vaultMap === null
-  ) {
-    return false;
-  }
-  if (
-    !isIntakeAction(audit.action) ||
-    !isIntakePriority(audit.priority) ||
-    !isIntakeRule(audit.matchedRule)
-  ) {
-    return false;
-  }
-  if (candidate.llmPayload === null) {
-    return true;
-  }
-  return (
-    typeof candidate.llmPayload === "object" &&
-    candidate.llmPayload !== null &&
-    typeof candidate.llmPayload.sanitizedText === "string"
-  );
 }
 
 function simulatedReplyFor(locale: UiLocale, placeholder: string): string {
@@ -136,6 +68,7 @@ export default function PlaygroundPage() {
   const [rehydrateStatus, setRehydrateStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<IntakeResult | null>(null);
+  const [activePreset, setActivePreset] = useState<PresetId | null>(null);
   const [simulatedReply, setSimulatedReply] = useState(
     simulatedReplyFor("pt", "[EMAIL_1]"),
   );
@@ -163,9 +96,28 @@ export default function PlaygroundPage() {
   }, []);
 
   useEffect(() => {
+    if (result === null) {
+      return;
+    }
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    document.getElementById("decision-panel")?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [result]);
+
+  useEffect(() => {
     void fetch("/api/health")
       .then(async (response) => {
-        const body = (await response.json()) as { tracingEnabled?: boolean };
+        if (!response.ok) {
+          setTracingEnabled(false);
+          return;
+        }
+        const body = (await readJsonResponse(response)) as {
+          tracingEnabled?: boolean;
+        };
         setTracingEnabled(body.tracingEnabled === true);
       })
       .catch(() => {
@@ -188,6 +140,7 @@ export default function PlaygroundPage() {
   async function runGuardrail(nextMessage: string): Promise<void> {
     setBusy(true);
     setIntakeStatus(copy.running);
+    setResult(null);
     setRehydratedText("");
     setRehydrateStatus("");
     try {
@@ -196,7 +149,7 @@ export default function PlaygroundPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: nextMessage }),
       });
-      const payload = (await response.json()) as unknown;
+      const payload = await readJsonResponse(response);
       if (!response.ok || !isIntakeResult(payload)) {
         throw new Error(
           errorMessageForStatus(locale, response.status, copy.requestFailed),
@@ -209,8 +162,17 @@ export default function PlaygroundPage() {
       }
       setIntakeStatus(copy.finished);
     } catch (error) {
+      const knownErrors = new Set<string>([
+        copy.errors.tooLarge,
+        copy.errors.rateLimited,
+        copy.errors.invalid,
+        copy.errors.failed,
+        copy.requestFailed,
+      ]);
       setIntakeStatus(
-        error instanceof Error ? error.message : copy.requestFailed,
+        error instanceof Error && knownErrors.has(error.message)
+          ? error.message
+          : copy.requestFailed,
       );
     } finally {
       setBusy(false);
@@ -219,6 +181,7 @@ export default function PlaygroundPage() {
 
   async function runPreset(preset: PresetId): Promise<void> {
     const text = PRESETS[preset];
+    setActivePreset(preset);
     setMessage(text);
     await runGuardrail(text);
   }
@@ -235,11 +198,10 @@ export default function PlaygroundPage() {
           vaultMap: result?.localVault.vaultMap ?? {},
         }),
       });
-      const payload = (await response.json()) as {
+      const payload = (await readJsonResponse(response)) as {
         rehydratedText?: string;
-        error?: string;
       };
-      if (!response.ok || payload.rehydratedText === undefined) {
+      if (!response.ok || typeof payload.rehydratedText !== "string") {
         throw new Error(
           errorMessageForStatus(locale, response.status, copy.requestFailed),
         );
@@ -247,8 +209,17 @@ export default function PlaygroundPage() {
       setRehydratedText(payload.rehydratedText);
       setRehydrateStatus(copy.rehydrated);
     } catch (error) {
+      const knownErrors = new Set<string>([
+        copy.errors.tooLarge,
+        copy.errors.rateLimited,
+        copy.errors.invalid,
+        copy.errors.failed,
+        copy.requestFailed,
+      ]);
       setRehydrateStatus(
-        error instanceof Error ? error.message : copy.requestFailed,
+        error instanceof Error && knownErrors.has(error.message)
+          ? error.message
+          : copy.requestFailed,
       );
     } finally {
       setBusy(false);
@@ -259,6 +230,9 @@ export default function PlaygroundPage() {
 
   return (
     <main className="shell" aria-busy={busy}>
+      <a className="skip-link" href="#try-title">
+        {copy.skip}
+      </a>
       <div className="hero-row">
         <div className="locale-toggle" role="group" aria-label={copy.language}>
           {LOCALES.map((code) => (
@@ -298,6 +272,8 @@ export default function PlaygroundPage() {
             <button
               key={preset}
               type="button"
+              className={activePreset === preset ? "active" : undefined}
+              aria-pressed={activePreset === preset}
               disabled={busy}
               onClick={() => {
                 void runPreset(preset);
@@ -314,7 +290,10 @@ export default function PlaygroundPage() {
           value={message}
           placeholder={copy.placeholder}
           maxLength={MAX_MESSAGE_LENGTH}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => {
+            setActivePreset(null);
+            setMessage(event.target.value);
+          }}
         />
         <div className="composer-actions">
           <button
@@ -322,6 +301,7 @@ export default function PlaygroundPage() {
             className="primary"
             disabled={busy}
             onClick={() => {
+              setActivePreset(null);
               void runGuardrail(message);
             }}
           >
@@ -341,7 +321,10 @@ export default function PlaygroundPage() {
           </article>
         ) : (
           <>
-            <article className={decisionClass(result.audit.action)}>
+            <article
+              id="decision-panel"
+              className={decisionClass(result.audit.action)}
+            >
               <div className="decision-top">
                 <h2>{decision.title}</h2>
                 <span className={`priority priority-${result.audit.priority}`}>
