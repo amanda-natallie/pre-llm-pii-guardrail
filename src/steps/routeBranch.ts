@@ -94,6 +94,25 @@ const generalRoute = RunnableLambda.from(
     }),
 );
 
+export type RouteNodeName =
+  | "drop_node"
+  | "escalate_human_node"
+  | "billing_node"
+  | "general_support_node";
+
+export function selectRouteNode(state: IntakeState): RouteNodeName {
+  if (isDropNoise(state)) {
+    return "drop_node";
+  }
+  if (isFraudEscalation(state)) {
+    return "escalate_human_node";
+  }
+  if (isBillingRoute(state)) {
+    return "billing_node";
+  }
+  return "general_support_node";
+}
+
 export const routeBranch: RunnableBranch<IntakeState, RoutedIntakeState> =
   RunnableBranch.from([
     [(state: IntakeState) => isDropNoise(state), dropRoute],
