@@ -1,0 +1,51 @@
+import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
+import { createSafeTracingConfig } from "../tracing.ts";
+
+export function isTracingEnabled(): boolean {
+  return (
+    Boolean(process.env.LANGSMITH_API_KEY) &&
+    process.env.LANGSMITH_TRACING === "true"
+  );
+}
+
+export function buildIntakeTracingConfig(): {
+  runName: string;
+  tags: string[];
+  metadata: Record<string, unknown>;
+} {
+  const safe = createSafeTracingConfig({
+    result: {
+      audit: {
+        action: "drop",
+        allowLlm: false,
+        priority: "low",
+        redactionsCount: 0,
+        matchedRule: "drop_noise",
+        detectedLocale: "unknown",
+      },
+      llmPayload: null,
+    },
+    tags: ["intake", "guardrail", "pii-safe"],
+  });
+
+  return {
+    runName: "intake_guardrail",
+    tags: safe.tags,
+    metadata: {
+      piiSafe: true,
+    },
+  };
+}
+
+export async function flushTracingCallbacks(): Promise<void> {
+  try {
+    await awaitAllCallbacks();
+  } catch {
+    // Tracing must never fail the request path.
+  }
+}
+
+export function enablePiiSafeLangSmithHiding(): void {
+  process.env.LANGSMITH_HIDE_INPUTS = "true";
+  process.env.LANGSMITH_HIDE_OUTPUTS = "true";
+}
