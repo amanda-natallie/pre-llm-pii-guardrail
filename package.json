@@ -1,0 +1,31 @@
+{
+  "name": "pre-llm-pii-guardrail",
+  "version": "1.0.0",
+  "description": "Deterministic Pre-LLM intake pipeline: normalize, PII redaction, and rehydrate",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amanda-natallie/pre-llm-pii-guardrail.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/amanda-natallie/pre-llm-pii-guardrail/issues"
+  },
+  "homepage": "https://github.com/amanda-natallie/pre-llm-pii-guardrail#readme",
+  "dependencies": {
+    "@langchain/core": "^1.5.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
