@@ -2,7 +2,17 @@ import { RunnableLambda } from "@langchain/core/runnables";
 import { redactPiiInputSchema, redactPiiOutputSchema } from "../schemas.ts";
 import type { RedactPiiOutput, VaultMap } from "../types.ts";
 
-type PiiKind = "EMAIL" | "CNPJ" | "CPF" | "PHONE" | "SSN" | "CARD" | "IBAN";
+type PiiKind =
+  | "EMAIL"
+  | "CNPJ"
+  | "CPF"
+  | "PHONE"
+  | "SSN"
+  | "CARD"
+  | "IBAN"
+  | "API_KEY"
+  | "TOKEN"
+  | "JWT";
 
 type Detector = {
   kind: PiiKind;
@@ -36,6 +46,31 @@ function cardDigits(match: string): string {
 }
 
 const DETECTORS: ReadonlyArray<Detector> = [
+  {
+    kind: "JWT",
+    pattern:
+      /\beyJ[A-Za-z0-9_-]{10,512}\.[A-Za-z0-9_-]{10,512}\.[A-Za-z0-9_-]{10,512}\b/g,
+  },
+  {
+    kind: "API_KEY",
+    pattern: /\bsk-[A-Za-z0-9_-]{20,200}\b/g,
+  },
+  {
+    kind: "API_KEY",
+    pattern: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,128}\b/g,
+  },
+  {
+    kind: "TOKEN",
+    pattern: /\bghp_[A-Za-z0-9]{20,255}\b/g,
+  },
+  {
+    kind: "TOKEN",
+    pattern: /\bgithub_pat_[A-Za-z0-9_]{20,255}\b/g,
+  },
+  {
+    kind: "TOKEN",
+    pattern: /\bBearer [A-Za-z0-9._~+/=-]{16,512}\b/g,
+  },
   {
     kind: "EMAIL",
     pattern:
@@ -107,6 +142,9 @@ function redactPii(text: string): RedactPiiOutput {
     SSN: 0,
     CARD: 0,
     IBAN: 0,
+    API_KEY: 0,
+    TOKEN: 0,
+    JWT: 0,
   };
 
   let sanitizedText = text;

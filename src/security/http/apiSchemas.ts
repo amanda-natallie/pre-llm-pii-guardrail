@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const BLOCKED_VAULT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const VAULT_KEY_PATTERN = /^\[[A-Z]+_\d+\]$/;
+const VAULT_KEY_PATTERN = /^\[[A-Z]+(?:_[A-Z]+)*_\d+\]$/;
 
 export const intakeRequestSchema = z.object({
   message: z.string().max(10_000),

@@ -1,7 +1,7 @@
+import { PLACEHOLDER_EXACT, PLACEHOLDER_PATTERN } from "./placeholders.ts";
 import { rehydrateInputSchema } from "./schemas.ts";
 import type { VaultMap } from "./types.ts";
 
-const PLACEHOLDER_PATTERN = /\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\]/g;
 const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function toSafeVault(vaultMap: VaultMap): Map<string, string> {
@@ -10,7 +10,7 @@ function toSafeVault(vaultMap: VaultMap): Map<string, string> {
     if (BLOCKED_KEYS.has(key) || !Object.hasOwn(vaultMap, key)) {
       continue;
     }
-    if (!/^\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\]$/.test(key)) {
+    if (!PLACEHOLDER_EXACT.test(key)) {
       continue;
     }
     const original = vaultMap[key];

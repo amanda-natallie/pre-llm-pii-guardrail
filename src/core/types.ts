@@ -23,6 +23,7 @@ export type IntakeQueue = "billing" | "general_support";
 export type DetectedLocale = "pt" | "en" | "es" | "unknown";
 export type IntakeRule =
   | "drop_noise"
+  | "block_prompt_injection"
   | "fraud_escalation"
   | "route_billing"
   | "route_general";
@@ -54,4 +55,5 @@ export type IntakeResult = {
     matchedRule: IntakeRule;
     detectedLocale: DetectedLocale;
   };
+  latencyMs: number;
 };

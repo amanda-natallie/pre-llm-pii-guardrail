@@ -35,6 +35,7 @@ export const intakePrioritySchema = z.enum(["low", "normal", "critical"]);
 export const intakeQueueSchema = z.enum(["billing", "general_support"]);
 export const intakeRuleSchema = z.enum([
   "drop_noise",
+  "block_prompt_injection",
   "fraud_escalation",
   "route_billing",
   "route_general",
@@ -68,4 +69,5 @@ export const intakeResultSchema = z.object({
     matchedRule: intakeRuleSchema,
     detectedLocale: detectedLocaleSchema,
   }),
+  latencyMs: z.number().nonnegative(),
 });

@@ -1,5 +1,6 @@
 import { RunnableBranch, RunnableLambda } from "@langchain/core/runnables";
 import { detectLocale } from "../locale.ts";
+import { detectPromptInjection } from "../promptInjection.ts";
 import { intakeStateSchema, routedIntakeStateSchema } from "../schemas.ts";
 import { foldText } from "../text.ts";
 import type {
@@ -54,6 +55,10 @@ function containsAnyTerm(text: string, terms: readonly string[]): boolean {
   return terms.some((term) => text.includes(term));
 }
 
+function isPromptInjection(state: IntakeState): boolean {
+  return detectPromptInjection(state.sanitizedText);
+}
+
 function isDropNoise(state: IntakeState): boolean {
   const folded = foldedSanitizedText(state);
   return (
@@ -91,6 +96,17 @@ const dropRoute = RunnableLambda.from((state: IntakeState): RoutedIntakeState =>
   }),
 );
 
+const injectionRoute = RunnableLambda.from(
+  (state: IntakeState): RoutedIntakeState =>
+    withRoute(state, {
+      action: "drop",
+      allowLlm: false,
+      priority: "critical",
+      matchedRule: "block_prompt_injection",
+      queue: null,
+    }),
+);
+
 const escalateRoute = RunnableLambda.from(
   (state: IntakeState): RoutedIntakeState =>
     withRoute(state, {
@@ -126,11 +142,15 @@ const generalRoute = RunnableLambda.from(
 
 export type RouteNodeName =
   | "drop_node"
+  | "block_injection_node"
   | "escalate_human_node"
   | "billing_node"
   | "general_support_node";
 
 export function selectRouteNode(state: IntakeState): RouteNodeName {
+  if (isPromptInjection(state)) {
+    return "block_injection_node";
+  }
   if (isDropNoise(state)) {
     return "drop_node";
   }
@@ -145,6 +165,7 @@ export function selectRouteNode(state: IntakeState): RouteNodeName {
 
 export const routeBranch: RunnableBranch<IntakeState, RoutedIntakeState> =
   RunnableBranch.from([
+    [(state: IntakeState) => isPromptInjection(state), injectionRoute],
     [(state: IntakeState) => isDropNoise(state), dropRoute],
     [(state: IntakeState) => isFraudEscalation(state), escalateRoute],
     [(state: IntakeState) => isBillingRoute(state), billingRoute],

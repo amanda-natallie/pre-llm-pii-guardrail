@@ -25,5 +25,6 @@ export const formatOutputStep: RunnableLambda<RoutedIntakeState, IntakeResult> =
         matchedRule: state.matchedRule,
         detectedLocale: state.detectedLocale,
       },
+      latencyMs: 0,
     });
   });

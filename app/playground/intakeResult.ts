@@ -2,6 +2,7 @@ export type IntakeAction = "drop" | "escalate_human" | "allow_llm";
 export type IntakePriority = "low" | "normal" | "critical";
 export type IntakeRule =
   | "drop_noise"
+  | "block_prompt_injection"
   | "fraud_escalation"
   | "route_billing"
   | "route_general";
@@ -19,6 +20,7 @@ export type IntakeResult = {
   llmPayload: { sanitizedText: string; queue: string } | null;
   localVault: { vaultMap: Record<string, string> };
   audit: IntakeAudit;
+  latencyMs: number;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,6 +38,7 @@ function isIntakePriority(value: unknown): value is IntakePriority {
 function isIntakeRule(value: unknown): value is IntakeRule {
   return (
     value === "drop_noise" ||
+    value === "block_prompt_injection" ||
     value === "fraud_escalation" ||
     value === "route_billing" ||
     value === "route_general"
@@ -61,6 +64,9 @@ export function isIntakeResult(value: unknown): value is IntakeResult {
     !isIntakePriority(value.audit.priority) ||
     !isIntakeRule(value.audit.matchedRule)
   ) {
+    return false;
+  }
+  if (typeof value.latencyMs !== "number" || value.latencyMs < 0) {
     return false;
   }
   if (value.llmPayload === null) {

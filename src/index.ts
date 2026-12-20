@@ -3,6 +3,7 @@ export { redactPiiStep } from "./core/steps/redactPiiStep.ts";
 export { routeBranch } from "./core/steps/routeBranch.ts";
 export { formatOutputStep } from "./core/steps/formatOutputStep.ts";
 export { intakePipeline } from "./core/intakePipeline.ts";
+export { detectPromptInjection } from "./core/promptInjection.ts";
 export { graph } from "./graph/graph.ts";
 export { rehydrate } from "./core/rehydrate.ts";
 export { InputValidationError } from "./core/errors.ts";

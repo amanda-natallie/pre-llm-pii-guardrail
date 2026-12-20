@@ -20,6 +20,7 @@ const validResult = {
     matchedRule: "route_billing",
     detectedLocale: "pt",
   },
+  latencyMs: 0.42,
 };
 
 describe("playground intake guards", () => {

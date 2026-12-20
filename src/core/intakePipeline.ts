@@ -2,7 +2,8 @@ import {
   RunnableLambda,
   RunnableSequence,
 } from "@langchain/core/runnables";
-import { intakeInputSchema, intakeStateSchema } from "./schemas.ts";
+import { roundLatencyMs } from "./latency.ts";
+import { intakeInputSchema, intakeResultSchema, intakeStateSchema } from "./schemas.ts";
 import { formatOutputStep } from "./steps/formatOutputStep.ts";
 import { normalizeStep } from "./steps/normalizeStep.ts";
 import { redactPiiStep } from "./steps/redactPiiStep.ts";
@@ -22,5 +23,15 @@ const prepareIntakeStep: RunnableLambda<string, IntakeState> =
     });
   });
 
-export const intakePipeline: RunnableSequence<string, IntakeResult> =
+const intakeSequence: RunnableSequence<string, IntakeResult> =
   RunnableSequence.from([prepareIntakeStep, routeBranch, formatOutputStep]);
+
+export const intakePipeline: RunnableLambda<string, IntakeResult> =
+  RunnableLambda.from(async (input: string, config): Promise<IntakeResult> => {
+    const started = performance.now();
+    const result = await intakeSequence.invoke(input, config);
+    return intakeResultSchema.parse({
+      ...result,
+      latencyMs: roundLatencyMs(performance.now() - started),
+    });
+  });

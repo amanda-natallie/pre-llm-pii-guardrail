@@ -14,6 +14,7 @@ const ACTIONS = new Set(["drop", "escalate_human", "allow_llm"]);
 const PRIORITIES = new Set(["low", "normal", "critical"]);
 const RULES = new Set([
   "drop_noise",
+  "block_prompt_injection",
   "fraud_escalation",
   "route_billing",
   "route_general",

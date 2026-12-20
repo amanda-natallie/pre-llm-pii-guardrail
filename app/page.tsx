@@ -25,6 +25,13 @@ function isUiLocale(value: string | null): value is UiLocale {
   return value === "pt" || value === "en";
 }
 
+function formatLatency(latencyMs: number): string {
+  if (latencyMs < 1) {
+    return "< 1 ms";
+  }
+  return `${latencyMs.toFixed(2)} ms`;
+}
+
 function simulatedReplyFor(locale: UiLocale, placeholder: string): string {
   return COPY[locale].simulatedTemplate.replace("[PLACEHOLDER]", placeholder);
 }
@@ -50,7 +57,13 @@ function errorMessageForStatus(
   return fallback;
 }
 
-function decisionClass(action: IntakeAction): string {
+function decisionClass(
+  action: IntakeAction,
+  matchedRule: IntakeResult["audit"]["matchedRule"],
+): string {
+  if (matchedRule === "block_prompt_injection") {
+    return "decision decision-drop";
+  }
   if (action === "drop") {
     return "decision decision-drop";
   }
@@ -226,7 +239,12 @@ export default function PlaygroundPage() {
     }
   }
 
-  const decision = result === null ? null : copy.decisions[result.audit.action];
+  const decision =
+    result === null
+      ? null
+      : result.audit.matchedRule === "block_prompt_injection"
+        ? copy.decisions.block_prompt_injection
+        : copy.decisions[result.audit.action];
 
   return (
     <main className="shell" aria-busy={busy}>
@@ -323,12 +341,20 @@ export default function PlaygroundPage() {
           <>
             <article
               id="decision-panel"
-              className={decisionClass(result.audit.action)}
+              className={decisionClass(
+                result.audit.action,
+                result.audit.matchedRule,
+              )}
             >
               <div className="decision-top">
                 <h2>{decision.title}</h2>
-                <span className={`priority priority-${result.audit.priority}`}>
-                  {copy.priority}: {copy.priorities[result.audit.priority]}
+                <span className="decision-badges">
+                  <span className={`priority priority-${result.audit.priority}`}>
+                    {copy.priority}: {copy.priorities[result.audit.priority]}
+                  </span>
+                  <span className="latency-badge">
+                    {copy.latency}: {formatLatency(result.latencyMs)}
+                  </span>
                 </span>
               </div>
               <p>{decision.reason}</p>

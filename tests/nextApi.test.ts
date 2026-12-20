@@ -136,7 +136,7 @@ describe("POST /api/intake", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expectSecurityHeaders(response);
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       llmPayload: {
         sanitizedText:
           "Preciso da segunda via do boleto. CPF [CPF_1] e email [EMAIL_1]",
@@ -157,6 +157,7 @@ describe("POST /api/intake", () => {
         detectedLocale: "pt",
       },
     });
+    expect(body.latencyMs).toBeGreaterThanOrEqual(0);
   });
 
   it("returns 400 for invalid JSON", async () => {

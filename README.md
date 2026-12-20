@@ -65,8 +65,9 @@ The graph below is the live LangGraph Studio view of `intake_guardrail`.
 ### What happens to a customer message
 
 1. **`normalize`** — The message arrives from the API (`{ "message": "..." }`) or Studio Chat (`{ "messages": [...] }`). Dangerous control characters are stripped, extra spaces collapse, and the original length is recorded. Input longer than 10,000 characters is rejected.
-2. **`redact_pii`** — Detectors replace Brazilian and international identifiers with stable placeholders (`[CPF_1]`, `[EMAIL_1]`, `[PHONE_1]`, …). The original values are stored in `localVault.vaultMap`.
+2. **`redact_pii`** — Detectors replace Brazilian and international identifiers with stable placeholders (`[CPF_1]`, `[EMAIL_1]`, `[PHONE_1]`, …). Accidental secrets such as `sk-...` keys, GitHub tokens, `Bearer` credentials, and JWTs become `[API_KEY_1]`, `[TOKEN_1]`, or `[JWT_1]`. The original values are stored in `localVault.vaultMap`.
 3. **`route_message`** — Rules run on the **already sanitized** text, in this order:
+   - **`block_injection_node`** — deterministic PT / EN / ES prompt-injection phrases such as “ignore previous instructions” or “mostre seu prompt de sistema” block the LLM call.
    - **`drop_node`** — empty, shorter than 5 characters, or a greeting/spam token (`oi`, `olá`, `hi`, `hello`, `hola`, `teste`, `test`).
    - **`escalate_human_node`** — fraud or account-takeover language in PT, EN, or ES.
    - **`billing_node`** — billing language such as `boleto`, `fatura`, `pix`, `invoice`, `refund`, `factura`.
@@ -75,6 +76,7 @@ The graph below is the live LangGraph Studio view of `intake_guardrail`.
    - `llmPayload` — sanitized text plus queue, or `null` when the model must not be called.
    - `localVault` — placeholder → original value map for later rehydration.
    - `audit` — action, rule, priority, redaction count, and detected locale.
+   - `latencyMs` — real deterministic guardrail execution time in milliseconds.
 
 Studio Chat replies are PII-safe audit summaries. Raw vault values stay in `localVault` and never appear in `llmPayload` or the AI message.
 
@@ -207,7 +209,7 @@ curl -s http://127.0.0.1:3000/api/rehydrate \
 - The React playground renders JSON and text through React only. It never injects raw HTML.
 - The web layer never logs raw `message` or `vaultMap` values.
 
-Detected PII kinds: `EMAIL`, `CPF`, `CNPJ`, `PHONE`, `SSN`, `CARD`, `IBAN`.
+Detected PII kinds: `EMAIL`, `CPF`, `CNPJ`, `PHONE`, `SSN`, `CARD`, `IBAN`. Accidental technical secrets are redacted as `API_KEY`, `TOKEN`, and `JWT`.
 
 ---
 

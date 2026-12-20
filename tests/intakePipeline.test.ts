@@ -15,7 +15,7 @@ describe("intakePipeline", () => {
         "Preciso de ajuda para atualizar meu endereco",
       );
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         llmPayload: {
           sanitizedText: "Preciso de ajuda para atualizar meu endereco",
           queue: "general_support",
@@ -30,6 +30,7 @@ describe("intakePipeline", () => {
           detectedLocale: "pt",
         },
       });
+      expect(result.latencyMs).toBeGreaterThanOrEqual(0);
     });
   });
 

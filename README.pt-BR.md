@@ -65,8 +65,9 @@ O grafo abaixo é a visão ao vivo do LangGraph Studio de `intake_guardrail`.
 ### O que acontece com a mensagem do cliente
 
 1. **`normalize`** — A mensagem chega pela API (`{ "message": "..." }`) ou pelo Studio Chat (`{ "messages": [...] }`). Caracteres de controle perigosos são removidos, espaços extras são unificados e o comprimento original é registrado. Entrada com mais de 10.000 caracteres é rejeitada.
-2. **`redact_pii`** — Os detectores substituem identificadores brasileiros e internacionais por placeholders estáveis (`[CPF_1]`, `[EMAIL_1]`, `[PHONE_1]`, …). Os valores originais ficam em `localVault.vaultMap`.
+2. **`redact_pii`** — Os detectores substituem identificadores brasileiros e internacionais por placeholders estáveis (`[CPF_1]`, `[EMAIL_1]`, `[PHONE_1]`, …). Segredos colados por acidente, como chaves `sk-...`, tokens do GitHub, credenciais `Bearer` e JWTs, viram `[API_KEY_1]`, `[TOKEN_1]` ou `[JWT_1]`. Os valores originais ficam em `localVault.vaultMap`.
 3. **`route_message`** — As regras rodam sobre o texto **já sanitizado**, nesta ordem:
+   - **`block_injection_node`** — frases determinísticas de prompt injection em PT / EN / ES, como “ignore previous instructions” ou “mostre seu prompt de sistema”, bloqueiam a chamada de IA.
    - **`drop_node`** — vazio, com menos de 5 caracteres, ou um cumprimento/spam (`oi`, `olá`, `hi`, `hello`, `hola`, `teste`, `test`).
    - **`escalate_human_node`** — linguagem de fraude ou tomada de conta em PT, EN ou ES.
    - **`billing_node`** — linguagem de cobrança como `boleto`, `fatura`, `pix`, `invoice`, `refund`, `factura`.
@@ -75,6 +76,7 @@ O grafo abaixo é a visão ao vivo do LangGraph Studio de `intake_guardrail`.
    - `llmPayload` — texto sanitizado mais a fila, ou `null` quando o modelo não deve ser chamado.
    - `localVault` — mapa placeholder → valor original para rehidratação posterior.
    - `audit` — ação, regra, prioridade, quantidade de redações e idioma detectado.
+   - `latencyMs` — tempo real de execução do guardrail determinístico, em milissegundos.
 
 As respostas do Studio Chat são resumos de auditoria seguros para PII. Os valores brutos do cofre permanecem em `localVault` e nunca aparecem em `llmPayload` nem na mensagem da IA.
 
@@ -207,7 +209,7 @@ curl -s http://127.0.0.1:3000/api/rehydrate \
 - O playground React renderiza JSON e texto apenas pelo React. Ele nunca injeta HTML bruto.
 - A camada web nunca registra valores brutos de `message` ou `vaultMap`.
 
-Tipos de PII detectados: `EMAIL`, `CPF`, `CNPJ`, `PHONE`, `SSN`, `CARD`, `IBAN`.
+Tipos de PII detectados: `EMAIL`, `CPF`, `CNPJ`, `PHONE`, `SSN`, `CARD`, `IBAN`. Segredos técnicos acidentais são redatados como `API_KEY`, `TOKEN` e `JWT`.
 
 ---
 

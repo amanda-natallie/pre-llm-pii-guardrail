@@ -119,6 +119,21 @@ label,
   justify-content: space-between;
 }
 
+.decision-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.latency-badge {
+  display: inline-block;
+  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  background: rgba(255, 252, 246, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
 .hero-row {
   margin-bottom: 1.5rem;
 }

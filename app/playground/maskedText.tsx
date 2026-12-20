@@ -1,8 +1,10 @@
-const PLACEHOLDER_PATTERN = /(\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\])/g;
-const PLACEHOLDER_EXACT = /^\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\]$/;
+import {
+  PLACEHOLDER_EXACT,
+  PLACEHOLDER_SPLIT,
+} from "../../src/core/placeholders.ts";
 
 export function MaskedText({ text }: { text: string }) {
-  const parts = text.split(PLACEHOLDER_PATTERN);
+  const parts = text.split(PLACEHOLDER_SPLIT);
 
   return (
     <p className="masked-text">

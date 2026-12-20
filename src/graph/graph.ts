@@ -21,6 +21,7 @@ import {
   llmPayloadSchema,
   vaultMapSchema,
 } from "../core/schemas.ts";
+import { roundLatencyMs } from "../core/latency.ts";
 import { formatOutputStep } from "../core/steps/formatOutputStep.ts";
 import { normalizeStep } from "../core/steps/normalizeStep.ts";
 import { redactPiiStep } from "../core/steps/redactPiiStep.ts";
@@ -65,6 +66,8 @@ const GraphStateSchema = z.object({
   priority: intakePrioritySchema.default("low"),
   matchedRule: intakeRuleSchema.default("drop_noise"),
   detectedLocale: detectedLocaleSchema.default("unknown"),
+  startedAtMs: z.number().nonnegative().default(0),
+  latencyMs: z.number().nonnegative().default(0),
   queue: intakeQueueSchema.nullable().default(null),
   llmPayload: llmPayloadSchema.nullable().default(null),
   localVault: z
@@ -208,6 +211,7 @@ export function summarizeAuditForChat(result: IntakeResult): string {
     `priority: ${result.audit.priority}`,
     `redactionsCount: ${result.audit.redactionsCount}`,
     `detectedLocale: ${result.audit.detectedLocale}`,
+    `latencyMs: ${result.latencyMs}`,
     payloadLine,
   ].join("\n");
 }
@@ -250,12 +254,14 @@ const workflow = new StateGraph({
   output: GraphOutputSchema,
 })
   .addNode("normalize", async (state: GraphState) => {
+    const startedAtMs = performance.now();
     const message = resolveGraphMessage(state);
     const normalized = await normalizeStep.invoke(message);
     return {
       message,
       text: normalized.text,
       originalLength: normalized.originalLength,
+      startedAtMs,
     };
   })
   .addNode("redact_pii", async (state: GraphState) => {
@@ -268,14 +274,17 @@ const workflow = new StateGraph({
   })
   .addNode("route_message", async () => ({}))
   .addNode("drop_node", applyRoute)
+  .addNode("block_injection_node", applyRoute)
   .addNode("escalate_human_node", applyRoute)
   .addNode("billing_node", applyRoute)
   .addNode("general_support_node", applyRoute)
   .addNode("format_output", async (state: GraphState) => {
     const formatted = await formatOutputStep.invoke(toRoutedState(state));
+    const latencyMs = roundLatencyMs(performance.now() - state.startedAtMs);
+    const withLatency = { ...formatted, latencyMs };
     return {
-      ...formatted,
-      messages: [new AIMessage(summarizeAuditForChat(formatted))],
+      ...withLatency,
+      messages: [new AIMessage(summarizeAuditForChat(withLatency))],
     };
   })
   .addEdge(START, "normalize")
@@ -286,12 +295,14 @@ const workflow = new StateGraph({
     (state: GraphState) => selectRouteNode(toIntakeState(state)),
     {
       drop_node: "drop_node",
+      block_injection_node: "block_injection_node",
       escalate_human_node: "escalate_human_node",
       billing_node: "billing_node",
       general_support_node: "general_support_node",
     },
   )
   .addEdge("drop_node", "format_output")
+  .addEdge("block_injection_node", "format_output")
   .addEdge("escalate_human_node", "format_output")
   .addEdge("billing_node", "format_output")
   .addEdge("general_support_node", "format_output")
