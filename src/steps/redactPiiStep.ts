@@ -34,6 +34,11 @@ const DETECTORS: ReadonlyArray<{ kind: PiiKind; pattern: RegExp }> = [
     pattern: /(?<!\d)\d{2} \d{5}-\d{4}(?!\d)/g,
   },
   {
+    kind: "PHONE",
+    pattern:
+      /(?<=\b(?:celular|whatsapp|telefone|fone|numero|número)\b[:\s-]*)\d{2}9\d{8}(?!\d)/gi,
+  },
+  {
     kind: "CPF",
     pattern: /(?<!\d)\d{11}(?!\d)/g,
   },
