@@ -52,8 +52,8 @@ body {
 }
 
 .hero {
-  max-width: 42rem;
-  margin-bottom: 2.5rem;
+  max-width: 46rem;
+  margin-bottom: 2rem;
 }
 
 h1,
@@ -65,7 +65,7 @@ h2 {
 }
 
 h1 {
-  font-size: clamp(2.6rem, 6vw, 4.1rem);
+  font-size: clamp(2.4rem, 6vw, 4.1rem);
   margin: 0 0 0.9rem;
 }
 
@@ -80,6 +80,22 @@ h2 {
 .status,
 label {
   color: var(--muted);
+}
+
+.hero-row,
+.locale-toggle,
+.presets,
+.composer-actions,
+.trace-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.hero-row {
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
 }
 
 .hero p {
@@ -101,14 +117,6 @@ label {
 .rehydrate {
   padding: 1.25rem;
   margin-bottom: 1.25rem;
-}
-
-.presets,
-.composer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  align-items: center;
 }
 
 .presets {
@@ -143,6 +151,12 @@ button.primary {
 
 button.primary:hover {
   background: #342c24;
+}
+
+button.active {
+  background: var(--ink);
+  color: #f8f1e4;
+  border-color: var(--ink);
 }
 
 textarea,
@@ -182,7 +196,8 @@ textarea {
   background: var(--vault-bg);
 }
 
-.badge {
+.badge,
+.trace-badge {
   display: inline-block;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -203,6 +218,22 @@ textarea {
 .badge-allow {
   background: var(--allow-bg);
   color: var(--allow);
+}
+
+.trace-badge {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+  background: var(--paper-2);
+}
+
+.trace-on {
+  background: var(--safe-bg);
+  color: var(--safe);
+}
+
+.trace-off {
+  background: var(--paper-2);
+  color: var(--muted);
 }
 
 .meta {
