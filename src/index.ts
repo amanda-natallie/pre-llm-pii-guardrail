@@ -1,12 +1,28 @@
 export { normalizeStep } from "./steps/normalizeStep.ts";
 export { redactPiiStep } from "./steps/redactPiiStep.ts";
+export { routeBranch } from "./steps/routeBranch.ts";
+export { formatOutputStep } from "./steps/formatOutputStep.ts";
+export { intakePipeline } from "./intakePipeline.ts";
 export { rehydrate } from "./rehydrate.ts";
-export type { NormalizeOutput, RedactPiiOutput, VaultMap } from "./types.ts";
+export type {
+  IntakeResult,
+  IntakeState,
+  LlmPayload,
+  NormalizeOutput,
+  RedactPiiOutput,
+  RoutedIntakeState,
+  VaultMap,
+} from "./types.ts";
 export {
+  intakeInputSchema,
+  intakeResultSchema,
+  intakeStateSchema,
+  llmPayloadSchema,
   normalizeInputSchema,
   normalizeOutputSchema,
   redactPiiInputSchema,
   redactPiiOutputSchema,
   rehydrateInputSchema,
+  routedIntakeStateSchema,
   vaultMapSchema,
 } from "./schemas.ts";

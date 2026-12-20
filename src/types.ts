@@ -10,3 +10,45 @@ export type RedactPiiOutput = {
   vaultMap: VaultMap;
   redactionsCount: number;
 };
+
+export type IntakeState = {
+  sanitizedText: string;
+  vaultMap: VaultMap;
+  redactionsCount: number;
+};
+
+export type IntakeAction = "drop" | "escalate_human" | "allow_llm";
+export type IntakePriority = "low" | "normal" | "critical";
+export type IntakeQueue = "billing" | "general_support";
+export type IntakeRule =
+  | "drop_noise"
+  | "fraud_escalation"
+  | "route_billing"
+  | "route_general";
+
+export type RoutedIntakeState = IntakeState & {
+  action: IntakeAction;
+  allowLlm: boolean;
+  priority: IntakePriority;
+  matchedRule: IntakeRule;
+  queue: IntakeQueue | null;
+};
+
+export type LlmPayload = {
+  sanitizedText: string;
+  queue: IntakeQueue;
+};
+
+export type IntakeResult = {
+  llmPayload: LlmPayload | null;
+  localVault: {
+    vaultMap: VaultMap;
+  };
+  audit: {
+    action: IntakeAction;
+    allowLlm: boolean;
+    priority: IntakePriority;
+    redactionsCount: number;
+    matchedRule: IntakeRule;
+  };
+};
