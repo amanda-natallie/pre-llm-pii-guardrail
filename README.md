@@ -1,6 +1,10 @@
 # Pre-LLM PII Guardrail
 
 <p align="center">
+  <strong>English</strong> · <a href="README.pt-BR.md">Português (BR)</a>
+</p>
+
+<p align="center">
   <strong>Stop wasted AI spend and protect customer privacy before an LLM is ever called.</strong>
 </p>
 
