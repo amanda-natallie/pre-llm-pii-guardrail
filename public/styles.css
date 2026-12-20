@@ -1,0 +1,272 @@
+:root {
+  --paper: #f4efe4;
+  --paper-2: #ebe3d2;
+  --ink: #1d1914;
+  --muted: #5c5348;
+  --line: #d4c8b4;
+  --safe: #1d5c40;
+  --safe-bg: #dce8df;
+  --vault: #8a3d12;
+  --vault-bg: #f3e0d2;
+  --drop: #6d2b2b;
+  --drop-bg: #f0d9d4;
+  --allow: #1d4f6b;
+  --allow-bg: #d7e4ec;
+  --focus: #1d4f6b;
+  --shadow: 0 18px 40px rgba(48, 36, 20, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Atkinson Hyperlegible", "Avenir Next", sans-serif;
+  font-size: 1rem;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, #fff8ea 0, transparent 32%),
+    linear-gradient(180deg, #f7f1e6 0%, var(--paper) 100%);
+}
+
+::selection {
+  background: #e2c48a;
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.shell {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 3rem 0 4rem;
+}
+
+.hero {
+  max-width: 42rem;
+  margin-bottom: 2.5rem;
+}
+
+h1,
+h2 {
+  font-family: "Newsreader", "Palatino Linotype", serif;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 6vw, 4.1rem);
+  margin: 0 0 0.9rem;
+}
+
+h2 {
+  font-size: 1.55rem;
+  margin: 0 0 0.75rem;
+}
+
+.hero p,
+.rehydrate p,
+.empty,
+.status,
+label {
+  color: var(--muted);
+}
+
+.hero p {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.composer,
+.rehydrate,
+.card {
+  background: rgba(255, 252, 246, 0.86);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.composer,
+.rehydrate {
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.presets,
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.presets {
+  margin-bottom: 0.9rem;
+}
+
+button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #e3d7c2;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+button.primary {
+  background: var(--ink);
+  color: #f8f1e4;
+  border-color: var(--ink);
+}
+
+button.primary:hover {
+  background: #342c24;
+}
+
+textarea,
+pre {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  padding: 0.85rem 0.9rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 8rem;
+  margin-bottom: 0.9rem;
+  caret-color: var(--vault);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.card {
+  padding: 1.1rem;
+  min-height: 16rem;
+}
+
+.card-safe {
+  background: var(--safe-bg);
+}
+
+.card-vault {
+  background: var(--vault-bg);
+}
+
+.badge {
+  display: inline-block;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.badge-drop {
+  background: var(--drop-bg);
+  color: var(--drop);
+}
+
+.badge-escalate {
+  background: #f3d3c4;
+  color: #7a2e12;
+}
+
+.badge-allow {
+  background: var(--allow-bg);
+  color: var(--allow);
+}
+
+.meta {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid rgba(29, 25, 20, 0.08);
+  padding-bottom: 0.3rem;
+}
+
+.hint {
+  margin: 0 0 0.7rem;
+  font-size: 0.95rem;
+}
+
+.safe-hint {
+  color: var(--safe);
+}
+
+.vault-hint {
+  color: var(--vault);
+}
+
+pre {
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.rehydrate label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.rehydrated {
+  margin-top: 0.9rem;
+  min-height: 4rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+@media (max-width: 860px) {
+  .results {
+    grid-template-columns: 1fr;
+  }
+
+  .shell {
+    padding-top: 2rem;
+  }
+}

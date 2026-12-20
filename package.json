@@ -4,9 +4,15 @@
   "description": "Deterministic Pre-LLM intake pipeline: normalize, PII redaction, and rehydrate",
   "type": "module",
   "main": "src/index.ts",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
+    "build": "tsc --noEmit",
     "demo": "node src/demo.ts",
+    "dev": "node src/server.ts",
     "langgraph:serve": "npx @langchain/langgraph-cli@latest dev",
+    "start": "node src/server.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

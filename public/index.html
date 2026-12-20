@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pre-LLM Intake & PII Guardrail Playground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      h1 { font-size: 4.1rem; }
+      h2 { font-size: 1.55rem; }
+      body { font-size: 1rem; }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <h1>Pre-LLM Intake & PII Guardrail Playground</h1>
+        <p>
+          Normalize the message, strip PII into a server-only vault, then decide
+          whether the sanitized payload can reach an LLM.
+        </p>
+      </header>
+
+      <section class="composer" aria-labelledby="composer-title">
+        <h2 id="composer-title">Customer message</h2>
+        <div class="presets" role="group" aria-label="Preset messages">
+          <button type="button" data-preset="noise">Noise/Spam</button>
+          <button type="button" data-preset="fraud">Fraud + CPF/Email</button>
+          <button type="button" data-preset="billing">Billing + CPF</button>
+          <button type="button" data-preset="general">General Support</button>
+        </div>
+        <label class="sr-only" for="message">Custom message</label>
+        <textarea
+          id="message"
+          rows="6"
+          placeholder="Paste a support message with CPF, email, or phone…"
+        ></textarea>
+        <div class="composer-actions">
+          <button type="button" id="run-guardrail" class="primary">
+            Run Guardrail
+          </button>
+          <p id="intake-status" class="status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="results" aria-live="polite">
+        <article class="card" id="decision-card">
+          <h2>Decision & Audit</h2>
+          <p class="empty">Run a message to see the routing decision.</p>
+        </article>
+        <article class="card card-safe" id="payload-card">
+          <h2>llmPayload</h2>
+          <p class="empty">Safe-to-send payload appears here.</p>
+        </article>
+        <article class="card card-vault" id="vault-card">
+          <h2>localVault</h2>
+          <p class="empty">Server-only PII map appears here.</p>
+        </article>
+      </section>
+
+      <section class="rehydrate" aria-labelledby="rehydrate-title">
+        <h2 id="rehydrate-title">Test Re-hydration</h2>
+        <p>
+          Simulate an LLM reply that still uses placeholders. The vault stays on
+          the server and restores the client-facing text.
+        </p>
+        <label for="simulated-reply">Simulated LLM reply</label>
+        <textarea id="simulated-reply" rows="3">We sent the invoice to [EMAIL_1]</textarea>
+        <div class="composer-actions">
+          <button type="button" id="run-rehydrate" class="primary">
+            Rehydrate reply
+          </button>
+          <p id="rehydrate-status" class="status" role="status"></p>
+        </div>
+        <pre id="rehydrated-output" class="rehydrated empty">Restored message appears here.</pre>
+      </section>
+    </main>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
