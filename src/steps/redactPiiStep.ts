@@ -2,12 +2,53 @@ import { RunnableLambda } from "@langchain/core/runnables";
 import { redactPiiInputSchema, redactPiiOutputSchema } from "../schemas.ts";
 import type { RedactPiiOutput, VaultMap } from "../types.ts";
 
-type PiiKind = "EMAIL" | "CNPJ" | "CPF" | "PHONE";
+type PiiKind = "EMAIL" | "CNPJ" | "CPF" | "PHONE" | "SSN" | "CARD" | "IBAN";
 
-const DETECTORS: ReadonlyArray<{ kind: PiiKind; pattern: RegExp }> = [
+type Detector = {
+  kind: PiiKind;
+  pattern: RegExp;
+  accept?: (match: string) => boolean;
+};
+
+export function luhnValid(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19 || !/^\d+$/.test(digits)) {
+    return false;
+  }
+
+  let sum = 0;
+  let doubleDigit = false;
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let value = digits.charCodeAt(index) - 48;
+    if (doubleDigit) {
+      value *= 2;
+      if (value > 9) {
+        value -= 9;
+      }
+    }
+    sum += value;
+    doubleDigit = !doubleDigit;
+  }
+  return sum % 10 === 0;
+}
+
+function cardDigits(match: string): string {
+  return match.replace(/\D/g, "");
+}
+
+const DETECTORS: ReadonlyArray<Detector> = [
   {
     kind: "EMAIL",
-    pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    pattern:
+      /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,4}\.[A-Za-z]{2,63}/g,
+  },
+  {
+    kind: "IBAN",
+    pattern: /\b[A-Z]{2}\d{2}(?:[A-Z0-9]{11,30}|(?: [A-Z0-9]{1,4}){3,8})\b/gi,
+  },
+  {
+    kind: "CARD",
+    pattern: /(?<![+\d])(?:\d[ -]?){12,18}\d(?!\d)/g,
+    accept: (match) => luhnValid(cardDigits(match)),
   },
   {
     kind: "CNPJ",
@@ -16,6 +57,10 @@ const DETECTORS: ReadonlyArray<{ kind: PiiKind; pattern: RegExp }> = [
   {
     kind: "CPF",
     pattern: /\d{3}\.\d{3}\.\d{3}-\d{2}/g,
+  },
+  {
+    kind: "SSN",
+    pattern: /(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)/g,
   },
   {
     kind: "PHONE",
@@ -35,6 +80,14 @@ const DETECTORS: ReadonlyArray<{ kind: PiiKind; pattern: RegExp }> = [
   },
   {
     kind: "PHONE",
+    pattern: /\+[1-9]\d{0,2}(?: \d{1,4}){2,5}(?!\d)/g,
+  },
+  {
+    kind: "PHONE",
+    pattern: /\+[1-9]\d{7,14}(?!\d)/g,
+  },
+  {
+    kind: "PHONE",
     pattern:
       /(?<=\b(?:celular|whatsapp|telefone|fone|numero|número)\b[:\s-]*)\d{2}9\d{8}(?!\d)/gi,
   },
@@ -51,13 +104,19 @@ function redactPii(text: string): RedactPiiOutput {
     CNPJ: 0,
     CPF: 0,
     PHONE: 0,
+    SSN: 0,
+    CARD: 0,
+    IBAN: 0,
   };
 
   let sanitizedText = text;
   let redactionsCount = 0;
 
-  for (const { kind, pattern } of DETECTORS) {
+  for (const { kind, pattern, accept } of DETECTORS) {
     sanitizedText = sanitizedText.replace(pattern, (match) => {
+      if (accept !== undefined && !accept(match)) {
+        return match;
+      }
       counters[kind] += 1;
       const placeholder = `[${kind}_${counters[kind]}]`;
       vaultMap[placeholder] = match;

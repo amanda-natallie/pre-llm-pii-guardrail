@@ -1,6 +1,7 @@
 import { END, START, StateGraph } from "@langchain/langgraph";
 import { z } from "zod";
 import {
+  detectedLocaleSchema,
   intakeActionSchema,
   intakePrioritySchema,
   intakeQueueSchema,
@@ -33,6 +34,7 @@ const GraphStateSchema = z.object({
   allowLlm: z.boolean().default(false),
   priority: intakePrioritySchema.default("low"),
   matchedRule: intakeRuleSchema.default("drop_noise"),
+  detectedLocale: detectedLocaleSchema.default("unknown"),
   queue: intakeQueueSchema.nullable().default(null),
   llmPayload: llmPayloadSchema.nullable().default(null),
   localVault: z
@@ -47,6 +49,7 @@ const GraphStateSchema = z.object({
       priority: intakePrioritySchema,
       redactionsCount: z.number().int().nonnegative(),
       matchedRule: intakeRuleSchema,
+      detectedLocale: detectedLocaleSchema,
     })
     .default({
       action: "drop",
@@ -54,6 +57,7 @@ const GraphStateSchema = z.object({
       priority: "low",
       redactionsCount: 0,
       matchedRule: "drop_noise",
+      detectedLocale: "unknown",
     }),
 });
 
@@ -75,6 +79,7 @@ function toRoutedState(state: GraphState): RoutedIntakeState {
     priority: state.priority,
     matchedRule: state.matchedRule,
     queue: state.queue,
+    detectedLocale: state.detectedLocale,
   };
 }
 
@@ -86,6 +91,7 @@ async function applyRoute(state: GraphState): Promise<Partial<GraphState>> {
     priority: routed.priority,
     matchedRule: routed.matchedRule,
     queue: routed.queue,
+    detectedLocale: routed.detectedLocale,
   };
 }
 

@@ -12,6 +12,10 @@ describe("zero-leak", () => {
       phoneLandline: "(11) 3456-7890",
       phoneIntl: "+55 11 98765-4321",
       phoneSpaced: "11 98765-4321",
+      ssn: "123-45-6789",
+      card: "4111 1111 1111 1111",
+      iban: "GB82 WEST 1234 5698 7654 32",
+      phoneUs: "+1 415 555 2671",
     };
 
     const input = [
@@ -23,6 +27,10 @@ describe("zero-leak", () => {
       `fixo ${pii.phoneLandline}`,
       `intl ${pii.phoneIntl}`,
       `spaced ${pii.phoneSpaced}`,
+      `ssn ${pii.ssn}`,
+      `card ${pii.card}`,
+      `iban ${pii.iban}`,
+      `us ${pii.phoneUs}`,
     ].join(" | ");
 
     const { sanitizedText } = await redactPiiStep.invoke(input);

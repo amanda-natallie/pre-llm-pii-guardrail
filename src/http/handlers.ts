@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InputValidationError } from "../errors.ts";
 import { intakePipeline } from "../intakePipeline.ts";
 import { rehydrate } from "../rehydrate.ts";
 import { rehydrateInputSchema } from "../schemas.ts";
@@ -34,8 +35,15 @@ export async function handleIntake(request: Request): Promise<Response> {
     return validationError("message must be a string");
   }
 
-  const result = await intakePipeline.invoke(parsed.data.message);
-  return jsonResponse(result);
+  try {
+    const result = await intakePipeline.invoke(parsed.data.message);
+    return jsonResponse(result);
+  } catch (error) {
+    if (error instanceof InputValidationError) {
+      return validationError(error.message);
+    }
+    throw error;
+  }
 }
 
 export async function handleRehydrate(request: Request): Promise<Response> {

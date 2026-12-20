@@ -27,6 +27,7 @@ describe("intakePipeline", () => {
           priority: "normal",
           redactionsCount: 0,
           matchedRule: "route_general",
+          detectedLocale: "pt",
         },
       });
     });
@@ -134,6 +135,7 @@ describe("intakePipeline", () => {
         priority: "normal",
         redactionsCount: 0,
         matchedRule: "route_general",
+        detectedLocale: "pt",
       });
     });
 

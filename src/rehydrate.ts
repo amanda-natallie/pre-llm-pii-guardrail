@@ -1,20 +1,33 @@
 import { rehydrateInputSchema } from "./schemas.ts";
 import type { VaultMap } from "./types.ts";
 
-export function rehydrate(text: string, vaultMap: VaultMap): string {
-  const input = rehydrateInputSchema.parse({ text, vaultMap });
-  const placeholders = Object.keys(input.vaultMap).sort(
-    (left, right) => right.length - left.length,
-  );
+const PLACEHOLDER_PATTERN = /\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\]/g;
+const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-  let restored = input.text;
-  for (const placeholder of placeholders) {
-    const original = input.vaultMap[placeholder];
-    if (original === undefined) {
+function toSafeVault(vaultMap: VaultMap): Map<string, string> {
+  const vault = new Map<string, string>();
+  for (const key of Object.keys(vaultMap)) {
+    if (BLOCKED_KEYS.has(key) || !Object.hasOwn(vaultMap, key)) {
       continue;
     }
-    restored = restored.split(placeholder).join(original);
+    if (!/^\[(?:EMAIL|CPF|CNPJ|PHONE|SSN|CARD|IBAN)_\d+\]$/.test(key)) {
+      continue;
+    }
+    const original = vaultMap[key];
+    if (typeof original === "string") {
+      vault.set(key, original);
+    }
   }
+  return vault;
+}
 
-  return restored;
+export function rehydrate(text: string, vaultMap: VaultMap): string {
+  const input = rehydrateInputSchema.parse({ text, vaultMap });
+  const vault = toSafeVault(input.vaultMap);
+
+  return input.text.replace(PLACEHOLDER_PATTERN, (placeholder) => {
+    return vault.has(placeholder)
+      ? (vault.get(placeholder) ?? placeholder)
+      : placeholder;
+  });
 }

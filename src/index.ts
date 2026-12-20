@@ -5,7 +5,15 @@ export { formatOutputStep } from "./steps/formatOutputStep.ts";
 export { intakePipeline } from "./intakePipeline.ts";
 export { graph } from "./graph.ts";
 export { rehydrate } from "./rehydrate.ts";
+export { InputValidationError } from "./errors.ts";
+export {
+  sanitizeInput,
+  assertSafeInputLength,
+  MAX_INPUT_LENGTH,
+} from "./security.ts";
+export { sanitizeTracePayload, createSafeTracingConfig } from "./tracing.ts";
 export type {
+  DetectedLocale,
   IntakeResult,
   IntakeState,
   LlmPayload,
@@ -15,6 +23,7 @@ export type {
   VaultMap,
 } from "./types.ts";
 export {
+  detectedLocaleSchema,
   intakeInputSchema,
   intakeResultSchema,
   intakeStateSchema,

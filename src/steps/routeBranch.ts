@@ -1,4 +1,5 @@
 import { RunnableBranch, RunnableLambda } from "@langchain/core/runnables";
+import { detectLocale } from "../locale.ts";
 import { intakeStateSchema, routedIntakeStateSchema } from "../schemas.ts";
 import { foldText } from "../text.ts";
 import type {
@@ -7,15 +8,43 @@ import type {
   RoutedIntakeState,
 } from "../types.ts";
 
-const DROP_GREETINGS = new Set(["oi", "ola", "teste"]);
+const DROP_GREETINGS = new Set([
+  "oi",
+  "ola",
+  "teste",
+  "hi",
+  "hello",
+  "hola",
+  "test",
+]);
 const FRAUD_TERMS = [
   "fraude",
   "golpe",
   "clonaram",
   "nao reconheco compra",
   "invasao",
+  "fraud",
+  "scam",
+  "stolen card",
+  "unauthorized",
+  "phishing",
+  "estafa",
+  "clonaron",
+  "robo",
 ];
-const BILLING_TERMS = ["boleto", "fatura", "estorno", "cobranca", "pix"];
+const BILLING_TERMS = [
+  "boleto",
+  "fatura",
+  "estorno",
+  "cobranca",
+  "pix",
+  "invoice",
+  "billing",
+  "refund",
+  "chargeback",
+  "factura",
+  "reembolso",
+];
 
 function foldedSanitizedText(state: IntakeState): string {
   return foldText(state.sanitizedText);
@@ -42,12 +71,13 @@ function isBillingRoute(state: IntakeState): boolean {
 
 function withRoute(
   state: IntakeState,
-  route: Omit<RoutedIntakeState, keyof IntakeState>,
+  route: Omit<RoutedIntakeState, keyof IntakeState | "detectedLocale">,
 ): RoutedIntakeState {
   const parsed = intakeStateSchema.parse(state);
   return routedIntakeStateSchema.parse({
     ...parsed,
     ...route,
+    detectedLocale: detectLocale(parsed.sanitizedText),
   });
 }
 

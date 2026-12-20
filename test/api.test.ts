@@ -49,6 +49,7 @@ describe("POST /api/intake", () => {
         priority: "normal",
         redactionsCount: 1,
         matchedRule: "route_billing",
+        detectedLocale: "pt",
       },
     });
   });

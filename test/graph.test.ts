@@ -83,6 +83,7 @@ describe("graph", () => {
         priority: "normal",
         redactionsCount: 0,
         matchedRule: "route_general",
+        detectedLocale: "pt",
       },
     });
   });

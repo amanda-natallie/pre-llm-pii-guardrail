@@ -20,6 +20,7 @@ export type IntakeState = {
 export type IntakeAction = "drop" | "escalate_human" | "allow_llm";
 export type IntakePriority = "low" | "normal" | "critical";
 export type IntakeQueue = "billing" | "general_support";
+export type DetectedLocale = "pt" | "en" | "es" | "unknown";
 export type IntakeRule =
   | "drop_noise"
   | "fraud_escalation"
@@ -32,6 +33,7 @@ export type RoutedIntakeState = IntakeState & {
   priority: IntakePriority;
   matchedRule: IntakeRule;
   queue: IntakeQueue | null;
+  detectedLocale: DetectedLocale;
 };
 
 export type LlmPayload = {
@@ -50,5 +52,6 @@ export type IntakeResult = {
     priority: IntakePriority;
     redactionsCount: number;
     matchedRule: IntakeRule;
+    detectedLocale: DetectedLocale;
   };
 };

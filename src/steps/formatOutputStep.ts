@@ -23,6 +23,7 @@ export const formatOutputStep: RunnableLambda<RoutedIntakeState, IntakeResult> =
         priority: state.priority,
         redactionsCount: state.redactionsCount,
         matchedRule: state.matchedRule,
+        detectedLocale: state.detectedLocale,
       },
     });
   });

@@ -39,6 +39,7 @@ export const intakeRuleSchema = z.enum([
   "route_billing",
   "route_general",
 ]);
+export const detectedLocaleSchema = z.enum(["pt", "en", "es", "unknown"]);
 
 export const routedIntakeStateSchema = intakeStateSchema.extend({
   action: intakeActionSchema,
@@ -46,6 +47,7 @@ export const routedIntakeStateSchema = intakeStateSchema.extend({
   priority: intakePrioritySchema,
   matchedRule: intakeRuleSchema,
   queue: intakeQueueSchema.nullable(),
+  detectedLocale: detectedLocaleSchema,
 });
 
 export const llmPayloadSchema = z.object({
@@ -64,5 +66,6 @@ export const intakeResultSchema = z.object({
     priority: intakePrioritySchema,
     redactionsCount: z.number().int().nonnegative(),
     matchedRule: intakeRuleSchema,
+    detectedLocale: detectedLocaleSchema,
   }),
 });
