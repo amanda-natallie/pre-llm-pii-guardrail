@@ -1,10 +1,117 @@
 # Pre-LLM PII Guardrail
 
-Deterministic intake pipeline that normalizes customer messages, redacts Brazilian and international PII into a server-only vault, and decides whether a sanitized payload may reach an LLM.
+<p align="center">
+  <strong>Stop wasted AI spend and protect customer privacy before an LLM is ever called.</strong>
+</p>
 
-The playground is a Next.js App Router app at `/`. API Route Handlers live under `/api` and deploy to Vercel with zero extra configuration.
+<p align="center">
+  A deterministic intake guardrail that cleans each customer message, isolates PII in a local vault, and routes the ticket — drop noise, escalate fraud to a human, or send a sanitized payload to billing or general support.
+</p>
 
-## Local development
+<p align="center">
+  <a href="https://github.com/amanda-natallie/pre-llm-pii-guardrail/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/amanda-natallie/pre-llm-pii-guardrail/actions/workflows/ci.yml/badge.svg" /></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-LangGraph-3178C6" />
+  <img alt="Locales" src="https://img.shields.io/badge/routing-PT%20%2F%20EN%20%2F%20ES-0A7A4B" />
+  <img alt="Privacy" src="https://img.shields.io/badge/privacy-LGPD%20%2F%20GDPR--ready-1F4E79" />
+</p>
+
+The playground is a Next.js App Router app at `/`. API Route Handlers live under `/api` and deploy to Vercel with zero extra configuration. The same LangGraph also runs in LangGraph Studio.
+
+---
+
+## Why this exists
+
+Support teams often send every inbound message straight to a model. That burns tokens on greetings and spam, leaks CPF, card, and email values into prompts, and lets fraud cases wait in an automated queue.
+
+This guardrail sits **in front of** the LLM and makes four business decisions with rules you can audit:
+
+| Outcome | What the business gets |
+| --- | --- |
+| **Cut wasted AI spend** | Noise such as `oi`, `hello`, `hola`, empty text, and messages shorter than 5 characters is dropped. `llmPayload` stays `null`, so the model is never called. |
+| **Protect customer privacy** | CPF, CNPJ, email, phone, SSN, card, and IBAN values are replaced with placeholders such as `[CPF_1]`. Original values stay in `localVault` and never enter `llmPayload`. This is the isolation pattern LGPD and GDPR programs expect before a model sees customer text. |
+| **Escalate fraud to humans** | Terms such as `fraude`, `clonaram`, `fraud`, `stolen card`, `estafa`, and `clonaron` skip the LLM and go to a human with **critical** priority. |
+| **Keep routing deterministic** | The same message always takes the same path in Portuguese, English, or Spanish. Each result includes `matchedRule`, `action`, `priority`, and `detectedLocale` for audit. |
+
+The pipeline **does not call an LLM**. It decides whether a sanitized payload is safe to send, and to which queue.
+
+---
+
+## Visual architecture
+
+The graph below is the live LangGraph Studio view of `intake_guardrail`.
+
+<p align="center">
+  <img src="docs/langgraph-flow.png" alt="LangGraph Studio flow: normalize, redact_pii, route_message, then drop, escalate_human, billing, or general_support, then format_output" width="960" />
+</p>
+
+### What happens to a customer message
+
+1. **`normalize`** — The message arrives from the API (`{ "message": "..." }`) or Studio Chat (`{ "messages": [...] }`). Dangerous control characters are stripped, extra spaces collapse, and the original length is recorded. Input longer than 10,000 characters is rejected.
+2. **`redact_pii`** — Detectors replace Brazilian and international identifiers with stable placeholders (`[CPF_1]`, `[EMAIL_1]`, `[PHONE_1]`, …). The original values are stored in `localVault.vaultMap`.
+3. **`route_message`** — Rules run on the **already sanitized** text, in this order:
+   - **`drop_node`** — empty, shorter than 5 characters, or a greeting/spam token (`oi`, `olá`, `hi`, `hello`, `hola`, `teste`, `test`).
+   - **`escalate_human_node`** — fraud or account-takeover language in PT, EN, or ES.
+   - **`billing_node`** — billing language such as `boleto`, `fatura`, `pix`, `invoice`, `refund`, `factura`.
+   - **`general_support_node`** — every remaining valid support request.
+4. **`format_output`** — The graph returns three separate objects:
+   - `llmPayload` — sanitized text plus queue, or `null` when the model must not be called.
+   - `localVault` — placeholder → original value map for later rehydration.
+   - `audit` — action, rule, priority, redaction count, and detected locale.
+
+Studio Chat replies are PII-safe audit summaries. Raw vault values stay in `localVault` and never appear in `llmPayload` or the AI message.
+
+---
+
+## Before → after
+
+A billing request that contains a CPF and a phone number:
+
+**Customer message**
+
+```text
+Preciso da segunda via do boleto. CPF 390.533.447-05, telefone (11) 98765-4321
+```
+
+**What the LLM is allowed to receive (`llmPayload`)**
+
+```json
+{
+  "sanitizedText": "Preciso da segunda via do boleto. CPF [CPF_1], telefone [PHONE_1]",
+  "queue": "billing"
+}
+```
+
+**What stays in the local vault (`localVault`)**
+
+```json
+{
+  "vaultMap": {
+    "[CPF_1]": "390.533.447-05",
+    "[PHONE_1]": "(11) 98765-4321"
+  }
+}
+```
+
+**Audit trail**
+
+```json
+{
+  "action": "allow_llm",
+  "allowLlm": true,
+  "priority": "normal",
+  "redactionsCount": 2,
+  "matchedRule": "route_billing",
+  "detectedLocale": "pt"
+}
+```
+
+If a later reply still contains `[CPF_1]`, `POST /api/rehydrate` restores the original value from the vault on the server side. The model never needed the raw CPF to do its job.
+
+Fraud follows the same redaction step, then stops: `Clonaram meu cartao. CPF 529.982.247-25, email ana@loja.com` stores `[CPF_1]` and `[EMAIL_1]` in the vault, sets `action` to `escalate_human`, and returns `llmPayload: null`.
+
+---
+
+## Try it locally
 
 ```bash
 npm install
@@ -12,12 +119,17 @@ cp .env.example .env
 npm test
 npm run typecheck
 npm run build
+npm run demo
 npm run dev
 ```
 
 Open `http://127.0.0.1:3000`.
 
-## LangGraph Studio Chat
+The playground includes PT / EN / ES presets for noise, fraud + PII, billing + PII, general support, and an XSS + PII stress test. JSON and text are rendered through React only.
+
+`npm run demo` prints the four sample routes above, including vault isolation and rehydration.
+
+### LangGraph Studio Chat
 
 ```bash
 cp .env.example .env
@@ -32,18 +144,54 @@ The graph accepts both the original `{ "message": "..." }` input and Studio Chat
 
 `langgraph.json` loads `.env` through `"env": ".env"`. Studio Chat needs a `messages` channel that can be emitted as JSON Schema with `langgraph_type: "messages"`.
 
+---
+
+## HTTP API
+
+### `GET /api/health`
+
+```json
+{ "status": "ok", "tracingEnabled": false }
+```
+
+### `POST /api/intake`
+
+Validates `{ "message": string }` and returns `{ llmPayload, localVault, audit }`.
+
+```bash
+curl -s http://127.0.0.1:3000/api/intake \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Preciso da segunda via do boleto. CPF 390.533.447-05, telefone (11) 98765-4321"}'
+```
+
+### `POST /api/rehydrate`
+
+Validates `{ "text": string, "vaultMap": Record<string, string> }` and returns `{ "rehydratedText": string }`.
+
+```bash
+curl -s http://127.0.0.1:3000/api/rehydrate \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Enviamos a segunda via para o titular do documento [CPF_1].","vaultMap":{"[CPF_1]":"390.533.447-05"}}'
+```
+
+---
+
 ## Security architecture
 
 - Input is capped at 10,000 characters and request bodies at 32KB.
 - Null bytes and dangerous control characters are stripped before redaction.
 - PII detectors use bounded, ReDoS-safe patterns plus Luhn checks for cards.
 - `POST /api/intake` and `POST /api/rehydrate` validate payloads with Zod and return `Cache-Control: no-store`.
-- Rehydration only accepts placeholder keys matching `/^\[[A-Z]+_\d+\]$/` and rejects `__proto__`, `constructor`, and `prototype`.
+- Rehydration only accepts placeholder keys matching `/^\[[A-Z]+_\d+\]$/` and rejects `__proto__`, `constructor`, and `prototype`. `vaultMap` is capped at 100 entries.
 - Per-IP sliding-window rate limiting returns `429` with `Retry-After`. `GET /api/health` is exempt so uptime probes stay reachable.
 - CORS uses `ALLOWED_ORIGINS` when set, otherwise same-origin only. Wildcard origins are ignored and never combined with credentials.
 - Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and a strict CSP with no `unsafe-eval`. Production responses also send HSTS.
 - The React playground renders JSON and text through React only. It never injects raw HTML.
 - The web layer never logs raw `message` or `vaultMap` values.
+
+Detected PII kinds: `EMAIL`, `CPF`, `CNPJ`, `PHONE`, `SSN`, `CARD`, `IBAN`.
+
+---
 
 ## PII-safe LangSmith tracing
 
@@ -57,25 +205,28 @@ When `LANGSMITH_API_KEY` is set and either `LANGSMITH_TRACING=true` or `LANGCHAI
 
 If the key is unset, intake still works and `/api/health` reports `tracingEnabled: false`.
 
-## API
+---
 
-### `GET /api/health`
+## Test suite
 
-```json
-{ "status": "ok", "tracingEnabled": false }
+```bash
+npm test
+npm run typecheck
 ```
 
-### `POST /api/intake`
+Vitest covers normalize, redaction, rehydration, multilingual routing, graph/Studio schemas, the Next.js API, LangSmith-safe tracing, security headers, and zero-leak checks that keep raw PII out of `llmPayload`.
 
-Validates `{ "message": string }` and returns `{ llmPayload, localVault, audit }`.
+| Area | Files |
+| --- | --- |
+| Pipeline and routing | `test/intakePipeline.test.ts`, `test/multilingualRouting.test.ts`, `test/graph.test.ts` |
+| PII and rehydration | `test/redactPiiStep.test.ts`, `test/globalPii.test.ts`, `test/rehydrate.test.ts`, `test/zeroLeak.test.ts` |
+| HTTP, tracing, hardening | `test/nextApi.test.ts`, `test/langsmith.test.ts`, `test/security.test.ts`, `test/normalizeStep.test.ts`, `test/edgeCases.test.ts` |
 
-### `POST /api/rehydrate`
-
-Validates `{ "text": string, "vaultMap": Record<string, string> }` and returns `{ "rehydratedText": string }`.
+---
 
 ## CI and Vercel deploy
 
-GitHub Actions workflow: `.github/workflows/ci.yml`.
+GitHub Actions workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 On every pull request and on pushes to `main` or `master` (this repository's default branch is `master`):
 
@@ -112,7 +263,7 @@ Optional:
 - `LANGSMITH_ENDPOINT` — defaults to `https://api.smith.langchain.com`
 - `LANGCHAIN_TRACING_V2` — accepted as an alternate tracing flag
 
-## Manual Vercel deploy
+### Manual Vercel deploy
 
 ```bash
 npx vercel
