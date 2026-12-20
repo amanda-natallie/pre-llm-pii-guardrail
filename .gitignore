@@ -8,3 +8,4 @@ coverage/
 
 # LangGraph API
 .langgraph_api
+next-env.d.ts
