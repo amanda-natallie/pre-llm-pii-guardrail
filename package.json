@@ -5,6 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
+    "demo": "node src/demo.ts",
     "langgraph:serve": "npx @langchain/langgraph-cli@latest dev",
     "test": "vitest run",
     "test:watch": "vitest"
