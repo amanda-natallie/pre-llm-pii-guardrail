@@ -46,6 +46,10 @@ function expectSecurityHeaders(response: Response): void {
   expect(response.headers.get("referrer-policy")).toBe(
     "strict-origin-when-cross-origin",
   );
+  expect(response.headers.get("permissions-policy")).toBe(
+    "camera=(), microphone=(), geolocation=()",
+  );
+  expect(response.headers.get("cross-origin-opener-policy")).toBe("same-origin");
   const csp = response.headers.get("content-security-policy") ?? "";
   expect(csp.length).toBeGreaterThan(0);
   expect(csp).not.toContain("unsafe-eval");
@@ -56,6 +60,7 @@ beforeEach(() => {
   resetRateLimiterForTests();
   delete process.env.LANGSMITH_API_KEY;
   delete process.env.LANGSMITH_TRACING;
+  delete process.env.LANGCHAIN_TRACING_V2;
   delete process.env.ALLOWED_ORIGINS;
 });
 
@@ -63,6 +68,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete process.env.LANGSMITH_API_KEY;
   delete process.env.LANGSMITH_TRACING;
+  delete process.env.LANGCHAIN_TRACING_V2;
   delete process.env.ALLOWED_ORIGINS;
 });
 
@@ -219,6 +225,23 @@ describe("POST /api/intake", () => {
     expect(serializedConfig).not.toContain(SECRET);
     expect(flushCallbacks).toHaveBeenCalled();
   });
+
+  it("treats LANGCHAIN_TRACING_V2 as a tracing enable flag", async () => {
+    process.env.LANGSMITH_API_KEY = SECRET;
+    process.env.LANGCHAIN_TRACING_V2 = "true";
+
+    const response = await getHealth(
+      new Request("http://localhost/api/health", {
+        headers: { "x-forwarded-for": "203.0.113.13" },
+      }),
+    );
+
+    expect(await response.json()).toEqual({
+      status: "ok",
+      tracingEnabled: true,
+    });
+    delete process.env.LANGCHAIN_TRACING_V2;
+  });
 });
 
 describe("POST /api/rehydrate", () => {
@@ -288,6 +311,24 @@ describe("rate limiting, CORS, and security headers", () => {
     let last = new Response(null, { status: 500 });
 
     for (let index = 0; index < 61; index += 1) {
+      last = await postIntake(
+        jsonRequest(
+          "http://localhost/api/intake",
+          { message: "Quero alterar o horario de entrega" },
+          { "x-forwarded-for": ip },
+        ),
+      );
+    }
+
+    expect(last.status).toBe(429);
+    expect(last.headers.get("retry-after")).toBeTruthy();
+  });
+
+  it("does not rate-limit GET /api/health probes", async () => {
+    const ip = "203.0.113.77";
+    let last = new Response(null, { status: 500 });
+
+    for (let index = 0; index < 61; index += 1) {
       last = await getHealth(
         new Request("http://localhost/api/health", {
           headers: { "x-forwarded-for": ip },
@@ -295,8 +336,7 @@ describe("rate limiting, CORS, and security headers", () => {
       );
     }
 
-    expect(last.status).toBe(429);
-    expect(last.headers.get("retry-after")).toBeTruthy();
+    expect(last.status).toBe(200);
   });
 
   it("uses an origin allowlist and never pairs wildcard CORS with credentials", async () => {
@@ -336,6 +376,24 @@ describe("rate limiting, CORS, and security headers", () => {
     );
     expect(allowed.headers.get("access-control-allow-credentials")).not.toBe(
       "true",
+    );
+  });
+
+  it("ignores a wildcard ALLOWED_ORIGINS value", async () => {
+    process.env.ALLOWED_ORIGINS = "*";
+
+    const response = await getHealth(
+      new Request("http://localhost/api/health", {
+        headers: {
+          origin: "https://evil.example",
+          "x-forwarded-for": "203.0.113.24",
+        },
+      }),
+    );
+
+    expect(response.headers.get("access-control-allow-origin")).not.toBe("*");
+    expect(response.headers.get("access-control-allow-origin")).not.toBe(
+      "https://evil.example",
     );
   });
 });

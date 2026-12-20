@@ -30,7 +30,23 @@ export function consumeRateLimit(ip: string): {
 
   recent.push(now);
   hits.set(ip, recent);
+  pruneExpiredHits(now);
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+function pruneExpiredHits(now: number): void {
+  if (hits.size < 5_000) {
+    return;
+  }
+
+  for (const [key, stamps] of hits) {
+    const recent = stamps.filter((stamp) => now - stamp < WINDOW_MS);
+    if (recent.length === 0) {
+      hits.delete(key);
+    } else {
+      hits.set(key, recent);
+    }
+  }
 }
 
 export function resetRateLimiterForTests(): void {

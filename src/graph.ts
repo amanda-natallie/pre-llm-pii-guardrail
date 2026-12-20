@@ -30,14 +30,31 @@ import {
 } from "./steps/routeBranch.ts";
 import type { IntakeResult, IntakeState, RoutedIntakeState } from "./types.ts";
 
+// z.custom() cannot be emitted as JSON Schema. LangGraph Studio then drops
+// input/output schemas and disables Chat (`render=interact`).
+// Each field needs its own schema instance so withLangGraph metadata is not overwritten.
+function studioMessagesSchema() {
+  // Runtime stays a plain array so Studio can emit JSON Schema. The cast keeps
+  // the previous z.custom<BaseMessage[]>() typing that withLangGraph expects.
+  return z.array(z.any()) as unknown as ReturnType<
+    typeof createMessagesCustomSchema
+  >;
+}
+
+function createMessagesCustomSchema() {
+  return z.custom<BaseMessage[]>();
+}
+
 const GraphInputSchema = z.object({
   message: z.string().optional(),
-  messages: z.custom<BaseMessage[]>().optional(),
+  messages: withLangGraph(studioMessagesSchema().optional(), {
+    jsonSchemaExtra: { langgraph_type: "messages" },
+  }),
 });
 
 const GraphStateSchema = z.object({
   message: z.string().default(""),
-  messages: withLangGraph(z.custom<BaseMessage[]>(), MessagesZodMeta),
+  messages: withLangGraph(studioMessagesSchema(), MessagesZodMeta),
   text: z.string().default(""),
   originalLength: z.number().int().nonnegative().default(0),
   sanitizedText: z.string().default(""),
@@ -75,12 +92,19 @@ const GraphStateSchema = z.object({
 });
 
 const GraphOutputSchema = intakeResultSchema.extend({
-  messages: z.custom<BaseMessage[]>().default([]),
+  messages: withLangGraph(studioMessagesSchema(), {
+    jsonSchemaExtra: { langgraph_type: "messages" },
+    default: (): BaseMessage[] => [],
+  }),
 });
 
 export type GraphState = z.infer<typeof GraphStateSchema>;
 
-function messageContentToText(content: BaseMessage["content"]): string {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function messageContentToText(content: unknown): string {
   if (typeof content === "string") {
     return content;
   }
@@ -93,12 +117,7 @@ function messageContentToText(content: BaseMessage["content"]): string {
       if (typeof part === "string") {
         return part;
       }
-      if (
-        typeof part === "object" &&
-        part !== null &&
-        "text" in part &&
-        typeof part.text === "string"
-      ) {
+      if (isRecord(part) && typeof part.text === "string") {
         return part.text;
       }
       return "";
@@ -106,17 +125,61 @@ function messageContentToText(content: BaseMessage["content"]): string {
     .join("");
 }
 
-function isHumanMessage(message: BaseMessage): boolean {
-  return (
-    message instanceof HumanMessage ||
-    message.getType?.() === "human" ||
-    (message as { _getType?: () => string })._getType?.() === "human"
-  );
+function readMessageContent(message: unknown): unknown {
+  if (!isRecord(message)) {
+    return "";
+  }
+  if ("content" in message) {
+    return message.content;
+  }
+  if (isRecord(message.kwargs) && "content" in message.kwargs) {
+    return message.kwargs.content;
+  }
+  return "";
+}
+
+function readMessageRole(message: unknown): string {
+  if (message instanceof HumanMessage) {
+    return "human";
+  }
+  if (!isRecord(message)) {
+    return "";
+  }
+
+  const typed = message as {
+    getType?: () => string;
+    _getType?: () => string;
+    type?: unknown;
+    role?: unknown;
+    id?: unknown;
+  };
+
+  if (typeof typed.getType === "function") {
+    return typed.getType();
+  }
+  if (typeof typed._getType === "function") {
+    return typed._getType();
+  }
+  if (typeof typed.type === "string" && typed.type !== "constructor") {
+    return typed.type;
+  }
+  if (typeof typed.role === "string") {
+    return typed.role;
+  }
+  if (Array.isArray(typed.id) && typed.id.at(-1) === "HumanMessage") {
+    return "human";
+  }
+  return "";
+}
+
+function isHumanMessage(message: unknown): boolean {
+  const role = readMessageRole(message).toLowerCase();
+  return role === "human" || role === "user";
 }
 
 export function resolveGraphMessage(state: {
   message?: string;
-  messages?: BaseMessage[];
+  messages?: unknown[];
 }): string {
   if (typeof state.message === "string" && state.message.length > 0) {
     return state.message;
@@ -126,7 +189,7 @@ export function resolveGraphMessage(state: {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const candidate = messages[index];
     if (candidate !== undefined && isHumanMessage(candidate)) {
-      return messageContentToText(candidate.content);
+      return messageContentToText(readMessageContent(candidate));
     }
   }
 
@@ -218,8 +281,15 @@ const workflow = new StateGraph({
   .addEdge(START, "normalize")
   .addEdge("normalize", "redact_pii")
   .addEdge("redact_pii", "route_message")
-  .addConditionalEdges("route_message", (state: GraphState) =>
-    selectRouteNode(toIntakeState(state)),
+  .addConditionalEdges(
+    "route_message",
+    (state: GraphState) => selectRouteNode(toIntakeState(state)),
+    {
+      drop_node: "drop_node",
+      escalate_human_node: "escalate_human_node",
+      billing_node: "billing_node",
+      general_support_node: "general_support_node",
+    },
   )
   .addEdge("drop_node", "format_output")
   .addEdge("escalate_human_node", "format_output")

@@ -1,5 +1,5 @@
 {
-  "node_version": "20",
+  "node_version": "22",
   "graphs": { "intake_guardrail": "./src/graph.ts:graph" },
   "env": ".env",
   "dependencies": ["."],

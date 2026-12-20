@@ -1,6 +1,27 @@
-import { AIMessage, HumanMessage } from "@langchain/core/messages";
+import {
+  AIMessage,
+  HumanMessage,
+  type BaseMessage,
+} from "@langchain/core/messages";
+import {
+  getInputTypeSchema,
+  getOutputTypeSchema,
+} from "@langchain/langgraph/zod/schema";
 import { describe, expect, it } from "vitest";
-import { graph } from "../src/graph.ts";
+import { graph, resolveGraphMessage } from "../src/graph.ts";
+
+function schemaProperties(schema: unknown): Record<string, unknown> {
+  if (
+    typeof schema === "object" &&
+    schema !== null &&
+    "properties" in schema &&
+    typeof schema.properties === "object" &&
+    schema.properties !== null
+  ) {
+    return schema.properties as Record<string, unknown>;
+  }
+  return {};
+}
 
 const PII = {
   cpf: "529.982.247-25",
@@ -164,5 +185,65 @@ describe("graph", () => {
     expect(content).toContain("CPF [CPF_1]");
     expect(content).not.toContain(PII.cpf);
     expect(content).not.toContain(JSON.stringify(result.localVault.vaultMap));
+  });
+
+  it("exposes Studio Chat input and output schemas with a messages channel", () => {
+    const inputSchema = schemaProperties(getInputTypeSchema(graph));
+    const outputSchema = schemaProperties(getOutputTypeSchema(graph));
+
+    expect(inputSchema.message).toMatchObject({ type: "string" });
+    expect(inputSchema.messages).toMatchObject({
+      type: "array",
+      langgraph_type: "messages",
+    });
+    expect(outputSchema.messages).toMatchObject({
+      type: "array",
+      langgraph_type: "messages",
+    });
+    expect(outputSchema).toHaveProperty("llmPayload");
+    expect(outputSchema).toHaveProperty("audit");
+  });
+
+  it("accepts Studio serialized human messages and keeps chat history", async () => {
+    const message = `Clonaram meu cartao. CPF ${PII.cpf}, email ${PII.email}`;
+    const result = await graph.invoke({
+      messages: [
+        { type: "human", content: message },
+      ] as unknown as BaseMessage[],
+    });
+    const roles = result.messages.map((item) =>
+      item.getType?.() ?? (item as { type?: string }).type,
+    );
+    const aiMessage = result.messages.at(-1);
+    const content =
+      typeof aiMessage?.content === "string"
+        ? aiMessage.content
+        : JSON.stringify(aiMessage?.content ?? "");
+
+    expect(roles).toEqual(["human", "ai"]);
+    expect(result.audit.action).toBe("escalate_human");
+    expect(result.llmPayload).toBeNull();
+    expect(content).toContain("llmPayload: blocked");
+    expect(content).not.toContain(PII.cpf);
+    expect(content).not.toContain(PII.email);
+    expect(JSON.stringify(result.llmPayload)).not.toContain(PII.cpf);
+  });
+
+  it("reads OpenAI-style Studio roles and leaves the { message } API intact", async () => {
+    expect(
+      resolveGraphMessage({
+        messages: [{ role: "user", content: "Quero a segunda via do BOLETO" }],
+      }),
+    ).toBe("Quero a segunda via do BOLETO");
+
+    const result = await graph.invoke({
+      message: "Quero a segunda via do BOLETO",
+    });
+
+    expect(result.llmPayload).toEqual({
+      sanitizedText: "Quero a segunda via do BOLETO",
+      queue: "billing",
+    });
+    expect(result.messages.at(-1)?.content).toContain("matchedRule: route_billing");
   });
 });
