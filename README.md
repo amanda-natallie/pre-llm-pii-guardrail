@@ -143,7 +143,7 @@ npm run dev
 
 Open `http://127.0.0.1:3000`.
 
-The playground includes PT / EN / ES presets for noise, fraud + PII, billing + PII, general support, and an XSS + PII stress test. JSON and text are rendered through React only.
+The playground defaults to Portuguese, with a PT / EN toggle. One-click scenarios cover billing with a CPF, suspected card fraud, noise, and English/Spanish support. Results are shown in plain language, with masked tokens and the local vault side by side. Engineers can expand **Technical details (JSON & Rehydrate)** for the full API payload. All text is rendered through React only.
 
 `npm run demo` prints the four sample routes above, including vault isolation and rehydration.
 

@@ -19,9 +19,9 @@ const atkinson = Atkinson_Hyperlegible({
 });
 
 export const metadata: Metadata = {
-  title: "Pre-LLM PII Guardrail Playground",
+  title: "Pre-LLM PII Guardrail",
   description:
-    "Deterministic intake pipeline that redacts PII before any LLM call.",
+    "Protect customer data, cut wasted AI spend, and escalate fraud before any model is called.",
 };
 
 export default async function RootLayout({
@@ -32,7 +32,7 @@ export default async function RootLayout({
   await headers();
 
   return (
-    <html lang="en" className={`${newsreader.className} ${atkinson.className}`}>
+    <html lang="pt-BR" className={`${newsreader.className} ${atkinson.className}`}>
       <body>{children}</body>
     </html>
   );

@@ -92,6 +92,22 @@ describe("GET /api/health", () => {
     expectSecurityHeaders(response);
   });
 
+  it("treats placeholder LangSmith keys as tracing disabled", async () => {
+    process.env.LANGSMITH_API_KEY = "<YOUR_LANGSMITH_API_KEY>";
+    process.env.LANGSMITH_TRACING = "true";
+
+    const response = await getHealth(
+      new Request("http://localhost/api/health", {
+        headers: { "x-forwarded-for": "203.0.113.14" },
+      }),
+    );
+
+    expect(await response.json()).toEqual({
+      status: "ok",
+      tracingEnabled: false,
+    });
+  });
+
   it("never exposes LANGSMITH_API_KEY or other secrets", async () => {
     process.env.LANGSMITH_API_KEY = SECRET;
     process.env.LANGSMITH_TRACING = "true";

@@ -12,6 +12,8 @@
   --drop-bg: #f0d9d4;
   --allow: #1d4f6b;
   --allow-bg: #d7e4ec;
+  --escalate: #7a2e12;
+  --escalate-bg: #f3d3c4;
   --focus: #1d4f6b;
   --shadow: 0 18px 40px rgba(48, 36, 20, 0.08);
 }
@@ -48,12 +50,12 @@ body {
 .shell {
   width: min(1120px, calc(100% - 2rem));
   margin: 0 auto;
-  padding: 3rem 0 4rem;
+  padding: 2.4rem 0 4rem;
 }
 
 .hero {
   max-width: 46rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.8rem;
 }
 
 h1,
@@ -65,20 +67,23 @@ h2 {
 }
 
 h1 {
-  font-size: clamp(2.4rem, 6vw, 4.1rem);
+  font-size: clamp(2.15rem, 5.4vw, 3.7rem);
   margin: 0 0 0.9rem;
+  max-width: 16ch;
 }
 
 h2 {
-  font-size: 1.55rem;
-  margin: 0 0 0.75rem;
+  font-size: 1.45rem;
+  margin: 0 0 0.7rem;
 }
 
 .hero p,
-.rehydrate p,
+.section-help,
 .empty,
 .status,
-label {
+label,
+.decision p,
+.hint {
   color: var(--muted);
 }
 
@@ -86,41 +91,73 @@ label {
 .locale-toggle,
 .presets,
 .composer-actions,
-.trace-row {
+.technical-actions,
+.decision-top {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   align-items: center;
 }
 
-.hero-row {
+.hero-row,
+.decision-top {
   justify-content: space-between;
+}
+
+.hero-row {
   margin-bottom: 1.5rem;
 }
 
 .hero p {
-  margin: 0;
+  margin: 0 0 1.1rem;
   max-width: 62ch;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   line-height: 1.55;
 }
 
+.value-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.value-list li {
+  background: rgba(255, 252, 246, 0.9);
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.7rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
 .composer,
-.rehydrate,
-.card {
+.decision,
+.pipeline,
+.panel,
+.technical {
   background: rgba(255, 252, 246, 0.86);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
 
 .composer,
-.rehydrate {
+.technical {
   padding: 1.25rem;
   margin-bottom: 1.25rem;
 }
 
+.section-help {
+  margin: 0 0 0.9rem;
+}
+
 .presets {
-  margin-bottom: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+.presets button {
+  min-height: 2.8rem;
 }
 
 button {
@@ -130,6 +167,7 @@ button {
   color: var(--ink);
   font: inherit;
   font-weight: 700;
+  min-height: 2.75rem;
   padding: 0.55rem 0.85rem;
   cursor: pointer;
 }
@@ -159,6 +197,11 @@ button.active {
   border-color: var(--ink);
 }
 
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
 textarea,
 pre {
   width: 100%;
@@ -171,57 +214,69 @@ pre {
 
 textarea {
   resize: vertical;
-  min-height: 8rem;
+  min-height: 7rem;
   margin-bottom: 0.9rem;
+  font-size: 1rem;
   caret-color: var(--vault);
 }
 
-.results {
+.story {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
 
-.card {
-  padding: 1.1rem;
-  min-height: 16rem;
+.decision,
+.pipeline,
+.panel {
+  padding: 1.15rem 1.2rem;
 }
 
-.card-safe {
-  background: var(--safe-bg);
+.decision-empty,
+.decision p {
+  margin: 0;
 }
 
-.card-vault {
-  background: var(--vault-bg);
+.decision-drop {
+  background: var(--drop-bg);
 }
 
-.badge,
-.trace-badge {
+.decision-escalate {
+  background: var(--escalate-bg);
+}
+
+.decision-allow {
+  background: var(--allow-bg);
+}
+
+.decision h2 {
+  margin: 0;
+}
+
+.priority,
+.trace-badge,
+.token-pill {
   display: inline-block;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.25rem 0.5rem;
-  margin-bottom: 0.8rem;
 }
 
-.badge-drop {
-  background: var(--drop-bg);
-  color: var(--drop);
+.priority {
+  padding: 0.25rem 0.55rem;
+  background: rgba(255, 252, 246, 0.8);
 }
 
-.badge-escalate {
-  background: #f3d3c4;
-  color: #7a2e12;
+.priority-critical {
+  color: var(--escalate);
 }
 
-.badge-allow {
-  background: var(--allow-bg);
-  color: var(--allow);
+.priority-normal,
+.priority-low {
+  color: var(--ink);
 }
 
 .trace-badge {
-  margin-bottom: 0;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.5rem;
   font-size: 0.85rem;
   background: var(--paper-2);
 }
@@ -236,22 +291,59 @@ textarea {
   color: var(--muted);
 }
 
-.meta {
+.stepper {
   display: grid;
-  gap: 0.35rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.meta div {
-  display: flex;
-  justify-content: space-between;
+.step {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+}
+
+.step-done {
+  border-color: #b7c9b8;
+  background: var(--safe-bg);
+}
+
+.step-index {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--safe);
+}
+
+.step-label {
+  font-weight: 700;
+}
+
+.step-branch {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-  border-bottom: 1px solid rgba(29, 25, 20, 0.08);
-  padding-bottom: 0.3rem;
+}
+
+.panel-safe {
+  background: var(--safe-bg);
+}
+
+.panel-vault {
+  background: var(--vault-bg);
 }
 
 .hint {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.8rem;
   font-size: 0.95rem;
 }
 
@@ -263,17 +355,79 @@ textarea {
   color: var(--vault);
 }
 
+.masked-text,
+.blocked-call {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.blocked-call {
+  font-weight: 700;
+  color: var(--safe);
+}
+
+.token-pill {
+  display: inline-block;
+  margin: 0 0.12rem;
+  padding: 0.08rem 0.42rem;
+  background: #fffdf8;
+  border: 1px solid #b7c9b8;
+  color: var(--safe);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.vault-arrow {
+  color: var(--vault);
+  font-weight: 700;
+}
+
+.technical summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  font-family: "Newsreader", "Palatino Linotype", serif;
+  font-size: 1.35rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.vault-list span:last-child,
+.masked-text {
+  overflow-wrap: anywhere;
+}
+
+.technical-actions {
+  margin-bottom: 1rem;
+}
+
+.rehydrate {
+  margin-top: 1.2rem;
+}
+
+.rehydrate p {
+  margin-top: 0;
+}
+
 pre {
   margin: 0;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
   font-variant-numeric: tabular-nums;
-}
-
-.rehydrate label {
-  display: block;
-  margin-bottom: 0.4rem;
 }
 
 .rehydrated {
@@ -293,11 +447,22 @@ pre {
 }
 
 @media (max-width: 860px) {
-  .results {
+  .compare,
+  .stepper {
     grid-template-columns: 1fr;
   }
 
   .shell {
-    padding-top: 2rem;
+    padding-top: 1.6rem;
+  }
+
+  h1 {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
   }
 }

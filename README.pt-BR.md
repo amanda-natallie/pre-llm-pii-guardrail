@@ -143,7 +143,7 @@ npm run dev
 
 Abra `http://127.0.0.1:3000`.
 
-O playground inclui presets PT / EN / ES para ruído, fraude + PII, cobrança + PII, suporte geral e um teste de estresse XSS + PII. JSON e texto são renderizados apenas pelo React.
+O playground abre em português, com um seletor PT / EN. Os cenários de um clique cobrem 2ª via de boleto com CPF, suspeita de fraude no cartão, ruído e suporte em inglês/espanhol. O resultado aparece em linguagem simples, com tokens mascarados e o cofre local lado a lado. Quem for de engenharia pode abrir **Detalhes técnicos (JSON & Rehydrate)** para ver o payload completo da API. Todo texto é renderizado apenas pelo React.
 
 `npm run demo` imprime as quatro rotas de exemplo acima, incluindo isolamento no cofre e rehidratação.
 

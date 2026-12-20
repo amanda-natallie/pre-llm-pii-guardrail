@@ -1,11 +1,23 @@
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
 import { createSafeTracingConfig } from "./tracing.ts";
 
+function hasUsableLangSmithKey(value: string | undefined): boolean {
+  if (value === undefined) {
+    return false;
+  }
+  const key = value.trim();
+  return (
+    key.length > 0 &&
+    !key.startsWith("<") &&
+    key !== "YOUR_LANGSMITH_API_KEY"
+  );
+}
+
 export function isTracingEnabled(): boolean {
   const tracingFlag =
     process.env.LANGSMITH_TRACING === "true" ||
     process.env.LANGCHAIN_TRACING_V2 === "true";
-  return Boolean(process.env.LANGSMITH_API_KEY) && tracingFlag;
+  return hasUsableLangSmithKey(process.env.LANGSMITH_API_KEY) && tracingFlag;
 }
 
 export function buildIntakeTracingConfig(): {
