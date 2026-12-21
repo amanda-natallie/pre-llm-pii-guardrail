@@ -19,6 +19,10 @@
   <img alt="Privacidade" src="https://img.shields.io/badge/privacy-LGPD%20%2F%20GDPR--ready-1F4E79" />
 </p>
 
+<p align="center">
+  <strong>Playground ao vivo:</strong> <a href="https://pre-llm-pii-guardrail.vercel.app">pre-llm-pii-guardrail.vercel.app</a>
+</p>
+
 O playground é um app Next.js App Router em `/`. Os Route Handlers da API ficam em `/api` e fazem deploy na Vercel sem configuração extra. O mesmo LangGraph também roda no LangGraph Studio.
 
 ## Estrutura do projeto
@@ -201,6 +205,7 @@ curl -s http://127.0.0.1:3000/api/rehydrate \
 - A entrada é limitada a 10.000 caracteres e o corpo da requisição a 32KB. Os handlers POST aceitam apenas `application/json`.
 - Bytes nulos, Unicode invisível, overrides BiDi e caracteres de controle perigosos são removidos antes da redação.
 - HTML/XSS ativo, como `<script>`, handlers de evento e URIs `javascript:`, é removido antes de montar `sanitizedText`. A API informa isso em `security.markupStripped`.
+- Tokens literais enviados pelo usuário, como `[CPF_1]`, são neutralizados para `(CPF_1)` antes da redação, para que não colidam com as chaves de `localVault` nem falsifiquem a rehidratação.
 - A checagem de prompt injection normaliza leetspeak, homóglifos e payloads codificados, e bloqueia delimitadores de papel e tentativas de extrair o prompt de sistema.
 - Os detectores de PII usam padrões limitados, seguros contra ReDoS, e checagem de Luhn para cartões.
 - `POST /api/intake` e `POST /api/rehydrate` validam os payloads com Zod e devolvem `Cache-Control: no-store`.
@@ -243,6 +248,7 @@ O Vitest cobre normalização, redação, rehidratação, roteamento multilíngu
 | Pipeline e roteamento | `tests/intakePipeline.test.ts`, `tests/multilingualRouting.test.ts`, `tests/graph.test.ts` |
 | PII e rehidratação | `tests/redactPiiStep.test.ts`, `tests/globalPii.test.ts`, `tests/rehydrate.test.ts`, `tests/zeroLeak.test.ts` |
 | HTTP, tracing e hardening | `tests/nextApi.test.ts`, `tests/langsmith.test.ts`, `tests/security.test.ts`, `tests/normalizeStep.test.ts`, `tests/edgeCases.test.ts` |
+| Red-team / adversarial | `tests/redteam.test.ts` |
 
 ---
 

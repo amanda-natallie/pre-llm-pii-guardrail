@@ -19,6 +19,10 @@
   <img alt="Privacy" src="https://img.shields.io/badge/privacy-LGPD%20%2F%20GDPR--ready-1F4E79" />
 </p>
 
+<p align="center">
+  <strong>Live Playground:</strong> <a href="https://pre-llm-pii-guardrail.vercel.app">pre-llm-pii-guardrail.vercel.app</a>
+</p>
+
 The playground is a Next.js App Router app at `/`. API Route Handlers live under `/api` and deploy to Vercel with zero extra configuration. The same LangGraph also runs in LangGraph Studio.
 
 ## Project structure
@@ -201,6 +205,7 @@ curl -s http://127.0.0.1:3000/api/rehydrate \
 - Input is capped at 10,000 characters and request bodies at 32KB. POST handlers accept `application/json` only.
 - Null bytes, invisible Unicode, BiDi overrides, and dangerous control characters are stripped before redaction.
 - Active HTML/XSS such as `<script>`, event handlers, and `javascript:` URIs is removed before `sanitizedText` is built. The API reports this in `security.markupStripped`.
+- User-supplied literal tokens such as `[CPF_1]` are neutralized to `(CPF_1)` before redaction so they cannot collide with `localVault` keys or spoof rehydration.
 - Prompt-injection checks normalize leetspeak, homoglyphs, and encoded payloads, then block role delimiters and system-prompt extraction attempts.
 - PII detectors use bounded, ReDoS-safe patterns plus Luhn checks for cards.
 - `POST /api/intake` and `POST /api/rehydrate` validate payloads with Zod and return `Cache-Control: no-store`.
@@ -243,6 +248,7 @@ Vitest covers normalize, redaction, rehydration, multilingual routing, graph/Stu
 | Pipeline and routing | `tests/intakePipeline.test.ts`, `tests/multilingualRouting.test.ts`, `tests/graph.test.ts` |
 | PII and rehydration | `tests/redactPiiStep.test.ts`, `tests/globalPii.test.ts`, `tests/rehydrate.test.ts`, `tests/zeroLeak.test.ts` |
 | HTTP, tracing, hardening | `tests/nextApi.test.ts`, `tests/langsmith.test.ts`, `tests/security.test.ts`, `tests/normalizeStep.test.ts`, `tests/edgeCases.test.ts` |
+| Red-team / adversarial | `tests/redteam.test.ts` |
 
 ---
 
