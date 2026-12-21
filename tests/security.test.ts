@@ -46,19 +46,17 @@ describe("engine security", () => {
     );
   });
 
-  it("treats XSS payloads as inert plain text", async () => {
+  it("strips XSS payloads before the LLM payload is built", async () => {
     const payload = `<script>alert(1)</script> email ana@loja.com"><img src=x onerror=alert(1)>`;
-    const redacted = await redactPiiStep.invoke(payload);
     const routed = await intakePipeline.invoke(
       `Please review <script>alert(1)</script> and contact ana@loja.com`,
     );
 
-    expect(redacted.sanitizedText).toContain("<script>alert(1)</script>");
-    expect(redacted.sanitizedText).toContain("[EMAIL_1]");
-    expect(redacted.vaultMap["[EMAIL_1]"]).toBe("ana@loja.com");
-    expect(routed.llmPayload?.sanitizedText).toContain(
-      "<script>alert(1)</script>",
-    );
+    expect(routed.llmPayload?.sanitizedText).not.toContain("<script>");
+    expect(routed.llmPayload?.sanitizedText).not.toContain("onerror");
+    expect(routed.llmPayload?.sanitizedText).toContain("[EMAIL_1]");
+    expect(routed.security.markupStripped).toBe(true);
     expect(JSON.stringify(routed.llmPayload)).not.toContain("ana@loja.com");
+    expect(payload).toContain("<script>");
   });
 });

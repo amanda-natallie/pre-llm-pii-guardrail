@@ -26,5 +26,12 @@ export const formatOutputStep: RunnableLambda<RoutedIntakeState, IntakeResult> =
         detectedLocale: state.detectedLocale,
       },
       latencyMs: 0,
+      security: {
+        ...state.security,
+        injectionBlocked: state.matchedRule === "block_prompt_injection",
+        secretsRedacted: Object.keys(state.vaultMap).some((key) =>
+          /^\[(?:API_KEY|TOKEN|JWT)_\d+\]$/.test(key),
+        ),
+      },
     });
   });

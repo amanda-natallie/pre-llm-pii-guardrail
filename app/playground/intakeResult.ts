@@ -21,6 +21,13 @@ export type IntakeResult = {
   localVault: { vaultMap: Record<string, string> };
   audit: IntakeAudit;
   latencyMs: number;
+  security: {
+    markupStripped: boolean;
+    invisibleCharsStripped: boolean;
+    placeholdersNeutralized: boolean;
+    injectionBlocked: boolean;
+    secretsRedacted: boolean;
+  };
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -67,6 +74,9 @@ export function isIntakeResult(value: unknown): value is IntakeResult {
     return false;
   }
   if (typeof value.latencyMs !== "number" || value.latencyMs < 0) {
+    return false;
+  }
+  if (!isRecord(value.security)) {
     return false;
   }
   if (value.llmPayload === null) {

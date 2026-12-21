@@ -21,6 +21,13 @@ const validResult = {
     detectedLocale: "pt",
   },
   latencyMs: 0.42,
+  security: {
+    markupStripped: false,
+    invisibleCharsStripped: false,
+    placeholdersNeutralized: false,
+    injectionBlocked: false,
+    secretsRedacted: false,
+  },
 };
 
 describe("playground intake guards", () => {

@@ -107,6 +107,10 @@ export const COPY = {
     aiReceivesSafe: "Somente texto mascarado. Os valores originais não entram aqui.",
     aiReceivesBlocked: "Nada. A chamada de IA foi bloqueada, então o custo fica em zero.",
     blockedPayload: "Nenhum texto foi enviado à IA.",
+    markupStripped:
+      "HTML ou script ativo foi removido antes de qualquer chamada de IA.",
+    secretsRedacted:
+      "Chaves, tokens ou JWTs foram isolados no cofre local.",
     simulatedTemplate: "Enviamos a fatura para [PLACEHOLDER]",
     vaultTitle: "O que ficou protegido no cofre local",
     vaultHelp:
@@ -214,6 +218,10 @@ export const COPY = {
     aiReceivesSafe: "Masked text only. Original values never enter this payload.",
     aiReceivesBlocked: "Nothing. The AI call was blocked, so the cost stays at zero.",
     blockedPayload: "No text was sent to the AI.",
+    markupStripped:
+      "Active HTML or script was removed before any AI call.",
+    secretsRedacted:
+      "Keys, tokens, or JWTs were isolated in the local vault.",
     simulatedTemplate: "We sent the invoice to [PLACEHOLDER]",
     vaultTitle: "What stayed protected in the local vault",
     vaultHelp:

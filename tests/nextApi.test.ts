@@ -160,6 +160,21 @@ describe("POST /api/intake", () => {
     expect(body.latencyMs).toBeGreaterThanOrEqual(0);
   });
 
+  it("rejects intake requests that are not application/json", async () => {
+    const response = await postIntake(
+      new Request("http://localhost/api/intake", {
+        method: "POST",
+        headers: {
+          "content-type": "text/plain",
+          "x-forwarded-for": "203.0.113.41",
+        },
+        body: "Preciso de ajuda",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+  });
+
   it("returns 400 for invalid JSON", async () => {
     const response = await postIntake(
       jsonRequest("http://localhost/api/intake", "{not-json"),
@@ -209,7 +224,8 @@ describe("POST /api/intake", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toMatch(/application\/json/);
     expect(text.trim().startsWith("<")).toBe(false);
-    expect(body.llmPayload?.sanitizedText).toContain("<script>alert(1)</script>");
+    expect(body.llmPayload?.sanitizedText).not.toContain("<script>");
+    expect(body.llmPayload?.sanitizedText).toContain("Preciso de ajuda com o pedido");
   });
 
   it("degrades gracefully when LANGSMITH_API_KEY is unset", async () => {

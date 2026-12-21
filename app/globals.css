@@ -126,6 +126,12 @@ label,
   align-items: center;
 }
 
+.security-flag {
+  margin: 0.55rem 0 0;
+  color: var(--drop);
+  font-weight: 700;
+}
+
 .latency-badge {
   display: inline-block;
   font-weight: 700;

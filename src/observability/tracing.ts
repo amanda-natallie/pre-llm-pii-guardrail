@@ -3,6 +3,7 @@ import type { DetectedLocale, IntakeResult, LlmPayload } from "../core/types.ts"
 export type SafeTracePayload = {
   audit: IntakeResult["audit"];
   llmPayload: LlmPayload | null;
+  security: IntakeResult["security"] | null;
 };
 
 export type SafeTracingConfig = {
@@ -74,6 +75,7 @@ function readSafeResult(payload: unknown): SafeTracePayload {
       detectedLocale: "unknown",
     },
     llmPayload: null,
+    security: null,
   };
 
   if (!isRecord(payload)) {
@@ -94,6 +96,17 @@ function readSafeResult(payload: unknown): SafeTracePayload {
       detectedLocale: asLocale(audit.detectedLocale),
     },
     llmPayload: asLlmPayload(result.llmPayload),
+    security: isRecord(result.security)
+      ? {
+          markupStripped: Boolean(result.security.markupStripped),
+          invisibleCharsStripped: Boolean(result.security.invisibleCharsStripped),
+          placeholdersNeutralized: Boolean(
+            result.security.placeholdersNeutralized,
+          ),
+          injectionBlocked: Boolean(result.security.injectionBlocked),
+          secretsRedacted: Boolean(result.security.secretsRedacted),
+        }
+      : null,
   };
 }
 

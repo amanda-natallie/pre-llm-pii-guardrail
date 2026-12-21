@@ -2,9 +2,16 @@ import { z } from "zod";
 
 export const normalizeInputSchema = z.string();
 
+export const securityFlagsSchema = z.object({
+  markupStripped: z.boolean(),
+  invisibleCharsStripped: z.boolean(),
+  placeholdersNeutralized: z.boolean(),
+});
+
 export const normalizeOutputSchema = z.object({
   text: z.string(),
   originalLength: z.number().int().nonnegative(),
+  security: securityFlagsSchema,
 });
 
 export const redactPiiInputSchema = z.string();
@@ -28,6 +35,7 @@ export const intakeStateSchema = z.object({
   sanitizedText: z.string(),
   vaultMap: vaultMapSchema,
   redactionsCount: z.number().int().nonnegative(),
+  security: securityFlagsSchema,
 });
 
 export const intakeActionSchema = z.enum(["drop", "escalate_human", "allow_llm"]);
@@ -70,4 +78,8 @@ export const intakeResultSchema = z.object({
     detectedLocale: detectedLocaleSchema,
   }),
   latencyMs: z.number().nonnegative(),
+  security: securityFlagsSchema.extend({
+    injectionBlocked: z.boolean(),
+    secretsRedacted: z.boolean(),
+  }),
 });

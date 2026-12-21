@@ -1,6 +1,13 @@
+export type SecurityFlags = {
+  markupStripped: boolean;
+  invisibleCharsStripped: boolean;
+  placeholdersNeutralized: boolean;
+};
+
 export type NormalizeOutput = {
   text: string;
   originalLength: number;
+  security: SecurityFlags;
 };
 
 export type VaultMap = Record<string, string>;
@@ -15,6 +22,7 @@ export type IntakeState = {
   sanitizedText: string;
   vaultMap: VaultMap;
   redactionsCount: number;
+  security: SecurityFlags;
 };
 
 export type IntakeAction = "drop" | "escalate_human" | "allow_llm";
@@ -56,4 +64,8 @@ export type IntakeResult = {
     detectedLocale: DetectedLocale;
   };
   latencyMs: number;
+  security: SecurityFlags & {
+    injectionBlocked: boolean;
+    secretsRedacted: boolean;
+  };
 };

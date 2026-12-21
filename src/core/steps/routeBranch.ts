@@ -83,6 +83,7 @@ function withRoute(
     ...parsed,
     ...route,
     detectedLocale: detectLocale(parsed.sanitizedText),
+    security: parsed.security,
   });
 }
 

@@ -61,6 +61,17 @@ const GraphStateSchema = z.object({
   sanitizedText: z.string().default(""),
   vaultMap: vaultMapSchema.default({}),
   redactionsCount: z.number().int().nonnegative().default(0),
+  security: z
+    .object({
+      markupStripped: z.boolean(),
+      invisibleCharsStripped: z.boolean(),
+      placeholdersNeutralized: z.boolean(),
+    })
+    .default({
+      markupStripped: false,
+      invisibleCharsStripped: false,
+      placeholdersNeutralized: false,
+    }),
   action: intakeActionSchema.default("drop"),
   allowLlm: z.boolean().default(false),
   priority: intakePrioritySchema.default("low"),
@@ -221,6 +232,7 @@ function toIntakeState(state: GraphState): IntakeState {
     sanitizedText: state.sanitizedText,
     vaultMap: state.vaultMap,
     redactionsCount: state.redactionsCount,
+    security: state.security,
   };
 }
 
@@ -261,6 +273,7 @@ const workflow = new StateGraph({
       message,
       text: normalized.text,
       originalLength: normalized.originalLength,
+      security: normalized.security,
       startedAtMs,
     };
   })

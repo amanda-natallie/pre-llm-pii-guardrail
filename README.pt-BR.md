@@ -198,8 +198,10 @@ curl -s http://127.0.0.1:3000/api/rehydrate \
 
 ## Arquitetura de segurança
 
-- A entrada é limitada a 10.000 caracteres e o corpo da requisição a 32KB.
-- Bytes nulos e caracteres de controle perigosos são removidos antes da redação.
+- A entrada é limitada a 10.000 caracteres e o corpo da requisição a 32KB. Os handlers POST aceitam apenas `application/json`.
+- Bytes nulos, Unicode invisível, overrides BiDi e caracteres de controle perigosos são removidos antes da redação.
+- HTML/XSS ativo, como `<script>`, handlers de evento e URIs `javascript:`, é removido antes de montar `sanitizedText`. A API informa isso em `security.markupStripped`.
+- A checagem de prompt injection normaliza leetspeak, homóglifos e payloads codificados, e bloqueia delimitadores de papel e tentativas de extrair o prompt de sistema.
 - Os detectores de PII usam padrões limitados, seguros contra ReDoS, e checagem de Luhn para cartões.
 - `POST /api/intake` e `POST /api/rehydrate` validam os payloads com Zod e devolvem `Cache-Control: no-store`.
 - A rehidratação aceita apenas chaves de placeholder no formato `/^\[[A-Z]+_\d+\]$/` e rejeita `__proto__`, `constructor` e `prototype`. `vaultMap` é limitado a 100 entradas.

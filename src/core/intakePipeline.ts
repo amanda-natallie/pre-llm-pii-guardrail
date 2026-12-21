@@ -20,6 +20,7 @@ const prepareIntakeStep: RunnableLambda<string, IntakeState> =
       sanitizedText: redacted.sanitizedText,
       vaultMap: redacted.vaultMap,
       redactionsCount: redacted.redactionsCount,
+      security: normalized.security,
     });
   });
 

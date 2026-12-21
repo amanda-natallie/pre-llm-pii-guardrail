@@ -358,6 +358,12 @@ export default function PlaygroundPage() {
                 </span>
               </div>
               <p>{decision.reason}</p>
+              {result.security.markupStripped ? (
+                <p className="security-flag">{copy.markupStripped}</p>
+              ) : null}
+              {result.security.secretsRedacted ? (
+                <p className="security-flag">{copy.secretsRedacted}</p>
+              ) : null}
             </article>
 
             <article className="pipeline" aria-labelledby="pipeline-title">
